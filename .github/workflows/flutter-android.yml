@@ -20,6 +20,8 @@ jobs:
           cache: true
       - name: Generate platform scaffolding
         run: flutter create --platforms=android,ios .
+      - name: Remove generated placeholder test
+        run: rm -f test/widget_test.dart
       - name: Install dependencies
         run: flutter pub get
       - name: Analyze Dart code
