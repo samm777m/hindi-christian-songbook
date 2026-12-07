@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
@@ -8,7 +11,7 @@ class SongDatabase {
 
   static final SongDatabase instance = SongDatabase._();
   static const _databaseName = 'hindi_christian_songbook.db';
-  static const _databaseVersion = 1;
+  static const _databaseVersion = 2;
 
   Database? _database;
 
@@ -19,20 +22,64 @@ class SongDatabase {
       p.join(root, _databaseName),
       version: _databaseVersion,
       onCreate: (db, version) async {
-        await db.execute('''
-          CREATE TABLE songs (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            song_number INTEGER NOT NULL UNIQUE,
-            title TEXT NOT NULL,
-            lyrics TEXT NOT NULL
-          )
-        ''');
-        await db.execute(
-          'CREATE INDEX idx_songs_title ON songs(title COLLATE NOCASE)',
-        );
+        await _createSchema(db);
+        await _importBundledSongs(db);
+      },
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) {
+          await _createSchema(db);
+          await _importBundledSongs(db);
+        }
       },
     );
     return _database!;
+  }
+
+  Future<void> _createSchema(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS songs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        song_number INTEGER NOT NULL UNIQUE,
+        title TEXT NOT NULL,
+        lyrics TEXT NOT NULL
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_songs_title ON songs(title COLLATE NOCASE)',
+    );
+  }
+
+  Future<void> _importBundledSongs(Database db) async {
+    final raw = await rootBundle.loadString('assets/data/songs.json');
+    final records = jsonDecode(raw) as List<dynamic>;
+    final batch = db.batch();
+    for (final item in records) {
+      final song = Map<String, dynamic>.from(item as Map);
+      batch.insert(
+        'songs',
+        {
+          'song_number': song['song_number'],
+          'title': song['title'],
+          'lyrics': song['lyrics'],
+        },
+        conflictAlgorithm: ConflictAlgorithm.ignore,
+      );
+    }
+    await batch.commit(noResult: true);
+  }
+
+  /// Upsert reviewed songs when a later PDF or image batch is imported.
+  Future<void> upsertSongs(List<Map<String, Object?>> records) async {
+    final db = await database;
+    final batch = db.batch();
+    for (final record in records) {
+      batch.insert(
+        'songs',
+        record,
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    }
+    await batch.commit(noResult: true);
   }
 
   Future<List<Song>> searchSongs({
