@@ -28,10 +28,12 @@ class SongDatabase {
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
           await _createSchema(db);
-          await _importBundledSongs(db);
         }
         if (oldVersion < 3) {
           await db.execute('ALTER TABLE songs ADD COLUMN source_file TEXT');
+        }
+        if (oldVersion < 2) {
+          await _importBundledSongs(db);
         }
       },
     );
