@@ -64,7 +64,7 @@ class SongDatabase {
       )
     ''');
     await db.execute(
-      'CREATE INDEX IF NOT EXISTS idx_song_drafts_source ON song_import_drafts(source_file)',
+      'CREATE UNIQUE INDEX IF NOT EXISTS idx_song_drafts_source_title ON song_import_drafts(source_file, title)',
     );
   }
 
