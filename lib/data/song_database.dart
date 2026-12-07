@@ -11,7 +11,7 @@ class SongDatabase {
 
   static final SongDatabase instance = SongDatabase._();
   static const _databaseName = 'hindi_christian_songbook.db';
-  static const _databaseVersion = 2;
+  static const _databaseVersion = 3;
 
   Database? _database;
 
@@ -30,6 +30,9 @@ class SongDatabase {
           await _createSchema(db);
           await _importBundledSongs(db);
         }
+        if (oldVersion < 3) {
+          await db.execute('ALTER TABLE songs ADD COLUMN source_file TEXT');
+        }
       },
     );
     return _database!;
@@ -41,7 +44,8 @@ class SongDatabase {
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         song_number INTEGER NOT NULL UNIQUE,
         title TEXT NOT NULL,
-        lyrics TEXT NOT NULL
+        lyrics TEXT NOT NULL,
+        source_file TEXT
       )
     ''');
     await db.execute(
@@ -61,6 +65,7 @@ class SongDatabase {
           'song_number': song['song_number'],
           'title': song['title'],
           'lyrics': song['lyrics'],
+          'source_file': song['source_file'],
         },
         conflictAlgorithm: ConflictAlgorithm.ignore,
       );
