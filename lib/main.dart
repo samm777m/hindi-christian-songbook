@@ -180,11 +180,14 @@ class _SongIndexPageState extends State<SongIndexPage> {
                           ),
                           subtitle: Text('गीत नंबर ${song.songNumber}'),
                           trailing: const Icon(Icons.chevron_right),
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => SongReaderPage(song: song),
-                            ),
-                          ),
+                          onTap: () async {
+                            await Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => SongReaderPage(song: song),
+                              ),
+                            );
+                            if (mounted) _refresh();
+                          },
                         ),
                       );
                     },
