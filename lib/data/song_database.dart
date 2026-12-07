@@ -30,7 +30,11 @@ class SongDatabase {
           await _createSchema(db);
         }
         if (oldVersion < 3) {
-          await db.execute('ALTER TABLE songs ADD COLUMN source_file TEXT');
+          final columns = await db.rawQuery('PRAGMA table_info(songs)');
+          final hasSourceFile = columns.any((column) => column['name'] == 'source_file');
+          if (!hasSourceFile) {
+            await db.execute('ALTER TABLE songs ADD COLUMN source_file TEXT');
+          }
         }
         if (oldVersion < 2) {
           await _importBundledSongs(db);
