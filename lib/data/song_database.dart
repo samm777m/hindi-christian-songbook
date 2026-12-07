@@ -11,7 +11,7 @@ class SongDatabase {
 
   static final SongDatabase instance = SongDatabase._();
   static const _databaseName = 'hindi_christian_songbook.db';
-  static const _databaseVersion = 3;
+  static const _databaseVersion = 4;
 
   Database? _database;
 
@@ -39,12 +39,48 @@ class SongDatabase {
         if (oldVersion < 2) {
           await _importBundledSongs(db);
         }
+        if (oldVersion < 4) {
+          await _createDraftSchema(db);
+        }
       },
     );
     // Import newly bundled records on each app launch. Existing song numbers
     // are left untouched so local edits are not overwritten.
     await _importBundledSongs(_database!);
+    await _createDraftSchema(_database!);
+    await _importBundledDrafts(_database!);
     return _database!;
+  }
+
+  Future<void> _createDraftSchema(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS song_import_drafts (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        song_number INTEGER,
+        title TEXT NOT NULL,
+        lyrics TEXT NOT NULL,
+        source_file TEXT NOT NULL,
+        review_status TEXT NOT NULL DEFAULT 'needs_review'
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_song_drafts_source ON song_import_drafts(source_file)',
+    );
+  }
+
+  Future<void> _importBundledDrafts(Database db) async {
+    final raw = await rootBundle.loadString('assets/data/song_drafts.json');
+    final records = jsonDecode(raw) as List<dynamic>;
+    final batch = db.batch();
+    for (final item in records) {
+      final draft = Map<String, dynamic>.from(item as Map);
+      batch.insert(
+        'song_import_drafts',
+        draft,
+        conflictAlgorithm: ConflictAlgorithm.ignore,
+      );
+    }
+    await batch.commit(noResult: true);
   }
 
   Future<void> _createSchema(Database db) async {
@@ -59,6 +95,19 @@ class SongDatabase {
     ''');
     await db.execute(
       'CREATE INDEX IF NOT EXISTS idx_songs_title ON songs(title COLLATE NOCASE)',
+    );
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS song_import_drafts (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        song_number INTEGER,
+        title TEXT NOT NULL,
+        lyrics TEXT NOT NULL,
+        source_file TEXT NOT NULL,
+        review_status TEXT NOT NULL DEFAULT 'needs_review'
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_song_drafts_source ON song_import_drafts(source_file)',
     );
   }
 
