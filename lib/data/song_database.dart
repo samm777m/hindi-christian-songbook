@@ -41,6 +41,9 @@ class SongDatabase {
         }
       },
     );
+    // Import newly bundled records on each app launch. Existing song numbers
+    // are left untouched so local edits are not overwritten.
+    await _importBundledSongs(_database!);
     return _database!;
   }
 
