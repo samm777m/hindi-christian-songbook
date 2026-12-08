@@ -255,16 +255,66 @@ class SongReaderPage extends StatelessWidget {
             const SizedBox(height: 24),
             Expanded(
               child: SingleChildScrollView(
-                child: SelectableText(
-                  song.lyrics,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 21, height: 1.8),
-                ),
+                child: _SongLyrics(song: song),
               ),
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+
+class _SongLyrics extends StatelessWidget {
+  const _SongLyrics({required this.song});
+
+  final Song song;
+
+  @override
+  Widget build(BuildContext context) {
+    final stanzas = song.lyrics
+        .trim()
+        .split(RegExp(r'\n\s*\n'))
+        .where((stanza) => stanza.trim().isNotEmpty)
+        .toList(growable: false);
+    final hasChorus = song.songNumber == 258;
+    const textStyle = TextStyle(fontSize: 20, height: 1.32);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var index = 0; index < stanzas.length; index++) ...[
+          if (index > 0) SizedBox(height: hasChorus && index == 1 ? 22 : 17),
+          if (hasChorus && index == 0)
+            SelectableText(
+              stanzas[index].trim(),
+              textAlign: TextAlign.center,
+              style: textStyle.copyWith(fontWeight: FontWeight.w600),
+            )
+          else
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: 28,
+                  child: Text(
+                    '\${hasChorus ? index : index + 1}.',
+                    style: textStyle.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                ),
+                Expanded(
+                  child: SelectableText(
+                    stanzas[index].trim(),
+                    textAlign: TextAlign.center,
+                    style: textStyle,
+                  ),
+                ),
+              ],
+            ),
+        ],
+        const SizedBox(height: 24),
+      ],
     );
   }
 }
