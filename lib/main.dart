@@ -299,7 +299,7 @@ class _SongLyrics extends StatelessWidget {
                 SizedBox(
                   width: 28,
                   child: Text(
-                    '\${hasChorus ? index : index + 1}.',
+                    '${hasChorus ? index : index + 1}.',
                     style: textStyle.copyWith(fontWeight: FontWeight.w600),
                   ),
                 ),
