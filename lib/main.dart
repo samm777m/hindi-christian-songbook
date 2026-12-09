@@ -78,7 +78,7 @@ class _SongIndexPageState extends State<SongIndexPage> {
             future: _songs,
             builder: (context, snapshot) {
               if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
-              if (snapshot.hasError) return Center(child: Text('गीत लोड नहीं हो सके: \${snapshot.error}'));
+              if (snapshot.hasError) return Center(child: Text('गीत लोड नहीं हो सके: ${snapshot.error}'));
               final songs = snapshot.data ?? const <Song>[];
               if (songs.isEmpty) return const _EmptyLibrary();
               return ListView.separated(
@@ -86,9 +86,9 @@ class _SongIndexPageState extends State<SongIndexPage> {
                 itemBuilder: (context, index) {
                   final song = songs[index];
                   return Card(margin: EdgeInsets.zero, child: ListTile(
-                    leading: CircleAvatar(radius: 19, child: Text('\${index + 1}', style: const TextStyle(fontSize: 14))),
+                    leading: CircleAvatar(radius: 19, child: Text('${index + 1}', style: const TextStyle(fontSize: 14))),
                     title: Text(song.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
-                    subtitle: Text('गीत नंबर \${song.songNumber}', style: const TextStyle(fontSize: 12)),
+                    subtitle: Text('गीत नंबर ${song.songNumber}', style: const TextStyle(fontSize: 12)),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SongReaderPage(song: song))),
                   ));
@@ -133,7 +133,7 @@ class _SongReaderPageState extends State<SongReaderPage> {
   }
   @override void dispose() { if (_keepAwake) WakelockPlus.disable(); super.dispose(); }
   @override Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text('गीत नंबर \${widget.song.songNumber}'), actions: [
+    appBar: AppBar(title: Text('गीत नंबर ${widget.song.songNumber}'), actions: [
       IconButton(tooltip: 'Decrease font size', onPressed: () => setState(() => _fontSize = (_fontSize - 1).clamp(13.0, 32.0)), icon: const Icon(Icons.text_decrease)),
       IconButton(tooltip: 'Increase font size', onPressed: () => setState(() => _fontSize = (_fontSize + 1).clamp(13.0, 32.0)), icon: const Icon(Icons.text_increase)),
       IconButton(tooltip: _keepAwake ? 'Allow screen to sleep' : 'Keep screen awake', onPressed: _toggleKeepAwake, icon: Icon(_keepAwake ? Icons.screen_lock_portrait : Icons.screen_lock_landscape)),
@@ -168,7 +168,7 @@ class _SongLyrics extends StatelessWidget {
           SelectableText(blocks[index].trim(), textAlign: TextAlign.center, style: style.copyWith(fontSize: fontSize - 1.5, fontWeight: FontWeight.w600))
         else
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            SizedBox(width: 25, child: Text('\${is258 ? index - 1 : index + 1}.', style: style.copyWith(fontWeight: FontWeight.w700))),
+            SizedBox(width: 25, child: Text('${is258 ? index - 1 : index + 1}.', style: style.copyWith(fontWeight: FontWeight.w700))),
             const SizedBox(width: 1),
             Expanded(child: SelectableText(blocks[index].trim(), textAlign: TextAlign.left, style: style)),
           ]),
