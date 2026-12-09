@@ -121,9 +121,11 @@ class SongReaderPage extends StatefulWidget {
 }
 class _SongReaderPageState extends State<SongReaderPage> {
   double _fontSize = 18;
+  double _scaleStartFontSize = 18;
   bool _keepAwake = false;
+  void _scaleStart(ScaleStartDetails details) { _scaleStartFontSize = _fontSize; }
   void _scaleUpdate(ScaleUpdateDetails details) {
-    if (details.pointerCount >= 2) setState(() => _fontSize = (_fontSize * details.scale).clamp(13.0, 32.0));
+    if (details.pointerCount >= 2) setState(() => _fontSize = (_scaleStartFontSize * details.scale).clamp(13.0, 32.0));
   }
   Future<void> _toggleKeepAwake() async {
     setState(() => _keepAwake = !_keepAwake);
@@ -142,6 +144,7 @@ class _SongReaderPageState extends State<SongReaderPage> {
         Text(widget.song.title, textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontSize: _fontSize + 5, fontWeight: FontWeight.bold)),
         const SizedBox(height: 18),
         Expanded(child: GestureDetector(
+          onScaleStart: _scaleStart,
           onScaleUpdate: _scaleUpdate,
           child: SingleChildScrollView(child: _SongLyrics(song: widget.song, fontSize: _fontSize)),
         )),
