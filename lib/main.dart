@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
+import 'package:speech_to_text/speech_to_text.dart' as stt;
 import 'data/song_database.dart';
 import 'models/song.dart';
 
@@ -31,13 +32,24 @@ class SongIndexPage extends StatefulWidget {
 }
 class _SongIndexPageState extends State<SongIndexPage> {
   final _search = TextEditingController();
+  final stt.SpeechToText _speech = stt.SpeechToText();
+  bool _speechAvailable = false;
+  bool _listening = false;
   String _sortBy = 'song_number';
   bool _descending = false;
   late Future<List<Song>> _songs;
-  @override void initState() { super.initState(); _songs = _loadSongs(); }
+  @override void initState() { super.initState(); _songs = _loadSongs(); _initSpeech(); }
+  Future<void> _initSpeech() async { _speechAvailable = await _speech.initialize(); if (mounted) setState(() {}); }
+  Future<void> _toggleVoiceSearch() async {
+    if (!_speechAvailable) await _initSpeech();
+    if (!_speechAvailable) return;
+    if (_listening) { await _speech.stop(); setState(() => _listening = false); return; }
+    setState(() => _listening = true);
+    await _speech.listen(onResult: (result) { _search.text = result.recognizedWords; _refresh(); if (result.finalResult && mounted) setState(() => _listening = false); }, localeId: 'hi_IN');
+  }
   Future<List<Song>> _loadSongs() => SongDatabase.instance.searchSongs(query: _search.text, sortBy: _sortBy, descending: _descending);
   void _refresh() { setState(() => _songs = _loadSongs()); }
-  @override void dispose() { _search.dispose(); super.dispose(); }
+  @override void dispose() { _speech.stop(); _search.dispose(); super.dispose(); }
   @override Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Scaffold(
@@ -56,11 +68,15 @@ class _SongIndexPageState extends State<SongIndexPage> {
         padding: const EdgeInsets.fromLTRB(10, 8, 10, 12),
         child: Column(children: [
           TextField(
-            controller: _search, onChanged: (_) => _refresh(), textInputAction: TextInputAction.search,
+            controller: _search, onChanged: (_) => _refresh(), onSubmitted: (_) => _refresh(), textInputAction: TextInputAction.search,
             decoration: InputDecoration(
               hintText: 'गीत नंबर, नाम, lyrics या विषय खोजें',
               prefixIcon: const Icon(Icons.search),
-              suffixIcon: IconButton(tooltip: 'Clear search', onPressed: () { _search.clear(); _refresh(); }, icon: const Icon(Icons.close)),
+              suffixIcon: Row(mainAxisSize: MainAxisSize.min, children: [
+                IconButton(tooltip: _listening ? 'Stop voice search' : 'Voice search', onPressed: _toggleVoiceSearch, icon: Icon(_listening ? Icons.mic : Icons.mic_none)),
+                IconButton(tooltip: 'Clear search', onPressed: () { _search.clear(); _refresh(); }, icon: const Icon(Icons.close)),
+              ]),
+              
               filled: true, fillColor: colors.surface,
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
             ),
@@ -90,7 +106,7 @@ class _SongIndexPageState extends State<SongIndexPage> {
                     title: Text(song.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
                     subtitle: Text('गीत नंबर ${song.songNumber}', style: const TextStyle(fontSize: 12)),
                     trailing: const Icon(Icons.chevron_right),
-                    onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SongReaderPage(song: song))),
+                    onTap: () async { final allSongs = await SongDatabase.instance.searchSongs(sortBy: _sortBy, descending: _descending); final start = allSongs.indexWhere((item) => item.songNumber == song.songNumber); if (!context.mounted) return; Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SongReaderPage(song: song, songs: allSongs, currentIndex: start < 0 ? 0 : start))); },
                   ));
                 },
               );
@@ -115,14 +131,20 @@ class _EmptyLibrary extends StatelessWidget {
 }
 
 class SongReaderPage extends StatefulWidget {
-  const SongReaderPage({super.key, required this.song});
+  const SongReaderPage({super.key, required this.song, required this.songs, required this.currentIndex});
   final Song song;
+  final List<Song> songs;
+  final int currentIndex;
   @override State<SongReaderPage> createState() => _SongReaderPageState();
 }
 class _SongReaderPageState extends State<SongReaderPage> {
+  late int _currentIndex;
   double _fontSize = 18;
   double _scaleStartFontSize = 18;
   bool _keepAwake = false;
+  @override void initState() { super.initState(); _currentIndex = widget.currentIndex; }
+  void _moveSong(int delta) { final next = _currentIndex + delta; if (next < 0 || next >= widget.songs.length) return; setState(() => _currentIndex = next); }
+  Song get _currentSong => widget.songs[_currentIndex];
   void _scaleStart(ScaleStartDetails details) { _scaleStartFontSize = _fontSize; }
   void _scaleUpdate(ScaleUpdateDetails details) {
     if (details.pointerCount >= 2) setState(() => _fontSize = (_scaleStartFontSize * details.scale).clamp(13.0, 32.0));
@@ -133,7 +155,7 @@ class _SongReaderPageState extends State<SongReaderPage> {
   }
   @override void dispose() { if (_keepAwake) WakelockPlus.disable(); super.dispose(); }
   @override Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text('गीत नंबर ${widget.song.songNumber}'), actions: [
+    appBar: AppBar(title: Text('गीत नंबर ${_currentSong.songNumber}'), actions: [
       IconButton(tooltip: 'Decrease font size', onPressed: () => setState(() => _fontSize = (_fontSize - 1).clamp(13.0, 32.0)), icon: const Icon(Icons.text_decrease)),
       IconButton(tooltip: 'Increase font size', onPressed: () => setState(() => _fontSize = (_fontSize + 1).clamp(13.0, 32.0)), icon: const Icon(Icons.text_increase)),
       IconButton(tooltip: _keepAwake ? 'Allow screen to sleep' : 'Keep screen awake', onPressed: _toggleKeepAwake, icon: Icon(_keepAwake ? Icons.screen_lock_portrait : Icons.screen_lock_landscape)),
@@ -141,15 +163,20 @@ class _SongReaderPageState extends State<SongReaderPage> {
     body: Padding(
       padding: const EdgeInsets.fromLTRB(6, 10, 6, 12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(widget.song.title, textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontSize: _fontSize + 5, fontWeight: FontWeight.bold)),
+        Text(_currentSong.title, textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontSize: _fontSize + 5, fontWeight: FontWeight.bold)),
         const SizedBox(height: 18),
         Expanded(child: GestureDetector(
           onScaleStart: _scaleStart,
           onScaleUpdate: _scaleUpdate,
-          child: SingleChildScrollView(child: _SongLyrics(song: widget.song, fontSize: _fontSize)),
+          child: SingleChildScrollView(child: _SongLyrics(song: _currentSong, fontSize: _fontSize)),
         )),
       ]),
     ),
+    bottomNavigationBar: SafeArea(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8), child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+      OutlinedButton.icon(onPressed: _currentIndex > 0 ? () => _moveSong(-1) : null, icon: const Icon(Icons.chevron_left), label: const Text('पिछला गीत')),
+      Text('${_currentIndex + 1} / ${widget.songs.length}'),
+      FilledButton.icon(onPressed: _currentIndex < widget.songs.length - 1 ? () => _moveSong(1) : null, icon: const Icon(Icons.chevron_right), label: const Text('अगला गीत')),
+    ]))),
   );
 }
 
