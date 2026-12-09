@@ -20,10 +20,14 @@ jobs:
           cache: true
       - name: Generate platform scaffolding
         run: flutter create --platforms=android,ios .
+      - name: Set app display name
+        run: sed -i 's/android:label="[^"]*"/android:label="Song of Zion"/' android/app/src/main/AndroidManifest.xml
       - name: Remove generated placeholder test
         run: rm -f test/widget_test.dart
       - name: Install dependencies
         run: flutter pub get
+      - name: Generate launcher icons
+        run: dart run flutter_launcher_icons
       - name: Analyze Dart code
         run: flutter analyze --no-fatal-infos
       - name: Build debug APK
