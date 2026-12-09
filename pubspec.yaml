@@ -1,4 +1,4 @@
-name: hindi_christian_songbook
+name: song_of_zion
 description: A searchable Hindi Christian songbook for Android and iOS.
 publish_to: "none"
 version: 0.1.0+1
@@ -14,14 +14,25 @@ dependencies:
   path: ^1.9.1
   speech_to_text: ^7.0.0
   wakelock_plus: ^1.2.8
+  speech_to_text: ^7.0.0
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^5.0.0
+  flutter_launcher_icons: ^0.14.4
 
 flutter:
   uses-material-design: true
   assets:
+    - assets/images/app_icon.jpg
+  assets:
     - assets/data/songs.json
     - assets/data/song_drafts.json
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: assets/images/app_icon.jpg
+  adaptive_icon_background: '#10245A'
+  adaptive_icon_foreground: assets/images/app_icon.jpg
