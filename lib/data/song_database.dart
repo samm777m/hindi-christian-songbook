@@ -11,7 +11,7 @@ class SongDatabase {
 
   static final SongDatabase instance = SongDatabase._();
   static const _databaseName = 'hindi_christian_songbook.db';
-  static const _databaseVersion = 4;
+  static const _databaseVersion = 5;
 
   Database? _database;
 
@@ -41,6 +41,11 @@ class SongDatabase {
         }
         if (oldVersion < 4) {
           await _createDraftSchema(db);
+        }
+        if (oldVersion < 5) {
+          final columns = await db.rawQuery('PRAGMA table_info(songs)');
+          final hasSearchTerms = columns.any((column) => column['name'] == 'search_terms');
+          if (!hasSearchTerms) await db.execute('ALTER TABLE songs ADD COLUMN search_terms TEXT NOT NULL DEFAULT \'\'');
         }
       },
     );
@@ -90,7 +95,8 @@ class SongDatabase {
         song_number INTEGER NOT NULL UNIQUE,
         title TEXT NOT NULL,
         lyrics TEXT NOT NULL,
-        source_file TEXT
+        source_file TEXT,
+        search_terms TEXT NOT NULL DEFAULT ''
       )
     ''');
     await db.execute(
@@ -124,6 +130,7 @@ class SongDatabase {
           'title': song['title'],
           'lyrics': song['lyrics'],
           'source_file': song['source_file'],
+          'search_terms': (song['search_terms'] as String?) ?? '',
         },
         conflictAlgorithm: ConflictAlgorithm.ignore,
       );
@@ -159,10 +166,10 @@ class SongDatabase {
       'songs',
       where: trimmed.isEmpty
           ? null
-          : '(CAST(song_number AS TEXT) LIKE ? OR title LIKE ? OR lyrics LIKE ?)',
+          : '(CAST(song_number AS TEXT) LIKE ? OR title LIKE ? OR lyrics LIKE ? OR search_terms LIKE ?)',
       whereArgs: trimmed.isEmpty
           ? null
-          : ['%$trimmed%', '%$trimmed%', '%$trimmed%'],
+          : ['%$trimmed%', '%$trimmed%', '%$trimmed%', '%$trimmed%'],
       orderBy: '$safeSort $order',
     );
     return rows.map(Song.fromMap).toList(growable: false);
