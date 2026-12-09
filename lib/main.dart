@@ -98,6 +98,8 @@ class _SongIndexPageState extends State<SongIndexPage> {
             TextField(
               controller: _search,
               onChanged: (_) => _refresh(),
+              onSubmitted: (_) => _refresh(),
+              textInputAction: TextInputAction.search,
               decoration: InputDecoration(
                 hintText: 'गीत नंबर, नाम या lyrics खोजें',
                 prefixIcon: const Icon(Icons.search),
@@ -120,10 +122,10 @@ class _SongIndexPageState extends State<SongIndexPage> {
             const SizedBox(height: 12),
             Row(
               children: [
-                const Text('सूची क्रम:', style: TextStyle(fontWeight: FontWeight.w600)),
+                const Text('क्रमबद्ध करें:', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
                 const SizedBox(width: 8),
                 ChoiceChip(
-                  label: const Text('गीत नंबर'),
+                  label: const Text('नंबर अनुसार', style: TextStyle(fontSize: 13)),
                   selected: _sortBy == 'song_number',
                   onSelected: (_) {
                     setState(() => _sortBy = 'song_number');
@@ -132,7 +134,7 @@ class _SongIndexPageState extends State<SongIndexPage> {
                 ),
                 const SizedBox(width: 8),
                 ChoiceChip(
-                  label: const Text('गीत नाम'),
+                  label: const Text('नाम अनुसार', style: TextStyle(fontSize: 13)),
                   selected: _sortBy == 'title',
                   onSelected: (_) {
                     setState(() => _sortBy = 'title');
@@ -169,6 +171,7 @@ class _SongIndexPageState extends State<SongIndexPage> {
                             borderRadius: BorderRadius.circular(14),
                           ),
                           leading: CircleAvatar(
+                            radius: 20,
                             backgroundColor: Theme.of(context).colorScheme.primaryContainer,
                             child: Text('${index + 1}'),
                           ),
@@ -176,9 +179,9 @@ class _SongIndexPageState extends State<SongIndexPage> {
                             song.title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontWeight: FontWeight.w600),
+                            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
                           ),
-                          subtitle: Text('गीत नंबर ${song.songNumber}'),
+                          subtitle: Text('गीत नंबर ${song.songNumber}', style: const TextStyle(fontSize: 13)),
                           trailing: const Icon(Icons.chevron_right),
                           onTap: () async {
                             await Navigator.of(context).push(
@@ -279,7 +282,7 @@ class _SongLyrics extends StatelessWidget {
         .where((stanza) => stanza.trim().isNotEmpty)
         .toList(growable: false);
     final hasChorus = song.songNumber == 258;
-    const textStyle = TextStyle(fontSize: 20, height: 1.32);
+    const textStyle = TextStyle(fontSize: 19, height: 1.28);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -297,16 +300,17 @@ class _SongLyrics extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 SizedBox(
-                  width: 28,
+                  width: 21,
                   child: Text(
                     '${hasChorus ? index : index + 1}.',
                     style: textStyle.copyWith(fontWeight: FontWeight.w600),
                   ),
                 ),
+                const SizedBox(width: 3),
                 Expanded(
                   child: SelectableText(
                     stanzas[index].trim(),
-                    textAlign: TextAlign.center,
+                    textAlign: TextAlign.left,
                     style: textStyle,
                   ),
                 ),
