@@ -21,7 +21,9 @@ jobs:
       - name: Generate platform scaffolding
         run: flutter create --platforms=android,ios .
       - name: Set app display name
-        run: sed -i 's/android:label="[^"]*"/android:label="Song of Zion"/' android/app/src/main/AndroidManifest.xml
+        run: |
+          sed -i 's/android:label="[^"]*"/android:label="Song of Zion"/' android/app/src/main/AndroidManifest.xml
+          sed -i '/<application/i\    <uses-permission android:name="android.permission.RECORD_AUDIO" />' android/app/src/main/AndroidManifest.xml
       - name: Remove generated placeholder test
         run: rm -f test/widget_test.dart
       - name: Install dependencies
