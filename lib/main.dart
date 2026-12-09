@@ -276,22 +276,28 @@ class _SongLyrics extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final stanzas = song.lyrics
+    final blocks = song.lyrics
         .trim()
         .split(RegExp(r'\n\s*\n'))
-        .where((stanza) => stanza.trim().isNotEmpty)
+        .where((block) => block.trim().isNotEmpty)
         .toList(growable: false);
-    final hasChorus = song.songNumber == 258;
+    final isSong258 = song.songNumber == 258;
     const textStyle = TextStyle(fontSize: 19, height: 1.28);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (var index = 0; index < stanzas.length; index++) ...[
-          if (index > 0) SizedBox(height: hasChorus && index == 1 ? 22 : 17),
-          if (hasChorus && index == 0)
+        for (var index = 0; index < blocks.length; index++) ...[
+          if (index > 0) const SizedBox(height: 17),
+          if (isSong258 && index == 0)
             SelectableText(
-              stanzas[index].trim(),
+              blocks[index].trim(),
+              textAlign: TextAlign.center,
+              style: textStyle.copyWith(fontWeight: FontWeight.w600),
+            )
+          else if (isSong258 && index == 1)
+            SelectableText(
+              blocks[index].trim(),
               textAlign: TextAlign.center,
               style: textStyle.copyWith(fontWeight: FontWeight.w600),
             )
@@ -300,16 +306,17 @@ class _SongLyrics extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 SizedBox(
-                  width: 21,
+                  width: 30,
                   child: Text(
-                    '${hasChorus ? index : index + 1}.',
-                    style: textStyle.copyWith(fontWeight: FontWeight.w600),
+                    '${isSong258 ? index - 1 : index + 1}.',
+                    textAlign: TextAlign.left,
+                    style: textStyle.copyWith(fontWeight: FontWeight.w700),
                   ),
                 ),
-                const SizedBox(width: 3),
+                const SizedBox(width: 2),
                 Expanded(
                   child: SelectableText(
-                    stanzas[index].trim(),
+                    blocks[index].trim(),
                     textAlign: TextAlign.left,
                     style: textStyle,
                   ),
