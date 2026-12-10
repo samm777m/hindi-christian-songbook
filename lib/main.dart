@@ -99,6 +99,7 @@ class _SongIndexPageState extends State<SongIndexPage> {
           ]),
           const SizedBox(height: 6),
           Expanded(child: FutureBuilder<List<Song>>(
+            key: ValueKey('${_search.text}|$_sortBy|$_descending|$_searchRequest'),
             future: _songs,
             builder: (context, snapshot) {
               if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
@@ -147,8 +148,8 @@ class SongReaderPage extends StatefulWidget {
 }
 class _SongReaderPageState extends State<SongReaderPage> {
   late int _currentIndex;
-  double _fontSize = 18;
-  double _scaleStartFontSize = 18;
+  double _fontSize = 16;
+  double _scaleStartFontSize = 16;
   bool _keepAwake = false;
   @override void initState() { super.initState(); _currentIndex = widget.currentIndex; }
   void _moveSong(int delta) { final next = _currentIndex + delta; if (next < 0 || next >= widget.songs.length) return; setState(() => _currentIndex = next); }
@@ -181,7 +182,7 @@ class _SongReaderPageState extends State<SongReaderPage> {
       ]),
     ),
     bottomNavigationBar: SafeArea(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8), child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-      OutlinedButton.icon(onPressed: _currentIndex > 0 ? () => _moveSong(-1) : null, icon: const Icon(Icons.chevron_left), label: const Text('पिछला गीत')),
+      FilledButton.icon(onPressed: _currentIndex > 0 ? () => _moveSong(-1) : null, icon: const Icon(Icons.chevron_left), label: const Text('पिछला गीत')),
       Text('${_currentIndex + 1} / ${widget.songs.length}'),
       FilledButton.icon(onPressed: _currentIndex < widget.songs.length - 1 ? () => _moveSong(1) : null, icon: const Icon(Icons.chevron_right), label: const Text('अगला गीत')),
     ]))),
