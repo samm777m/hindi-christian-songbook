@@ -38,6 +38,7 @@ class _SongIndexPageState extends State<SongIndexPage> {
   String _sortBy = 'song_number';
   bool _descending = false;
   late Future<List<Song>> _songs;
+  int _searchRequest = 0;
   @override void initState() { super.initState(); _songs = _loadSongs(); _initSpeech(); }
   Future<void> _initSpeech() async { _speechAvailable = await _speech.initialize(); if (mounted) setState(() {}); }
   Future<void> _toggleVoiceSearch() async {
@@ -47,8 +48,15 @@ class _SongIndexPageState extends State<SongIndexPage> {
     setState(() => _listening = true);
     await _speech.listen(onResult: (result) { _search.text = result.recognizedWords; _refresh(); if (result.finalResult && mounted) setState(() => _listening = false); }, localeId: 'hi_IN');
   }
-  Future<List<Song>> _loadSongs() => SongDatabase.instance.searchSongs(query: _search.text, sortBy: _sortBy, descending: _descending);
-  void _refresh() { setState(() => _songs = _loadSongs()); }
+  Future<List<Song>> _loadSongs([String? query]) => SongDatabase.instance.searchSongs(query: query ?? _search.text, sortBy: _sortBy, descending: _descending);
+  void _refresh([String? query]) {
+    final request = ++_searchRequest;
+    final searchText = query ?? _search.text;
+    setState(() => _songs = _loadSongs(searchText));
+    // Each keystroke starts a fresh SQLite query immediately; the FutureBuilder
+    // is always bound to the newest query rather than a stale controller value.
+    if (request != _searchRequest) return;
+  }
   @override void dispose() { _speech.stop(); _search.dispose(); super.dispose(); }
   @override Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
@@ -68,7 +76,7 @@ class _SongIndexPageState extends State<SongIndexPage> {
         padding: const EdgeInsets.fromLTRB(10, 8, 10, 12),
         child: Column(children: [
           TextField(
-            controller: _search, onChanged: (_) => _refresh(), onSubmitted: (_) => _refresh(), textInputAction: TextInputAction.search,
+            controller: _search, onChanged: (value) => _refresh(value), onSubmitted: (value) => _refresh(value), textInputAction: TextInputAction.search,
             decoration: InputDecoration(
               hintText: 'गीत नंबर, नाम, lyrics या विषय खोजें',
               prefixIcon: const Icon(Icons.search),
@@ -83,11 +91,11 @@ class _SongIndexPageState extends State<SongIndexPage> {
           ),
           const SizedBox(height: 10),
           Row(children: [
-            const Text('क्रमबद्ध करें:', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+            const Text('Find Song', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
             const SizedBox(width: 6),
-            ChoiceChip(label: const Text('नंबर अनुसार', style: TextStyle(fontSize: 12)), selected: _sortBy == 'song_number', onSelected: (_) { setState(() => _sortBy = 'song_number'); _refresh(); }),
+            ChoiceChip(label: const Text('By Number', style: TextStyle(fontSize: 12)), selected: _sortBy == 'song_number', onSelected: (_) { setState(() => _sortBy = 'song_number'); _refresh(); }),
             const SizedBox(width: 6),
-            ChoiceChip(label: const Text('नाम अनुसार', style: TextStyle(fontSize: 12)), selected: _sortBy == 'title', onSelected: (_) { setState(() => _sortBy = 'title'); _refresh(); }),
+            ChoiceChip(label: const Text('By Title', style: TextStyle(fontSize: 12)), selected: _sortBy == 'title', onSelected: (_) { setState(() => _sortBy = 'title'); _refresh(); }),
           ]),
           const SizedBox(height: 6),
           Expanded(child: FutureBuilder<List<Song>>(
@@ -194,11 +202,11 @@ class _SongLyrics extends StatelessWidget {
         if (is258 && index < 2)
           SelectableText(blocks[index].trim(), textAlign: TextAlign.center, style: style.copyWith(fontSize: fontSize - 1.5, fontWeight: FontWeight.w600))
         else
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            SizedBox(width: 25, child: Text('${is258 ? index - 1 : index + 1}.', style: style.copyWith(fontWeight: FontWeight.w700))),
-            const SizedBox(width: 1),
-            Expanded(child: SelectableText(blocks[index].trim(), textAlign: TextAlign.left, style: style)),
-          ]),
+          SelectableText(
+            '${is258 ? index - 1 : index + 1}.  ${blocks[index].trim()}',
+            textAlign: TextAlign.center,
+            style: style,
+          ),
       ],
       const SizedBox(height: 20),
     ]);
