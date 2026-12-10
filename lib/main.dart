@@ -48,7 +48,20 @@ class _SongIndexPageState extends State<SongIndexPage> {
     setState(() => _listening = true);
     await _speech.listen(onResult: (result) { _search.text = result.recognizedWords; _refresh(); if (result.finalResult && mounted) setState(() => _listening = false); }, localeId: 'hi_IN');
   }
-  Future<List<Song>> _loadSongs([String? query]) => SongDatabase.instance.searchSongs(query: query ?? _search.text, sortBy: _sortBy, descending: _descending);
+  Future<List<Song>> _loadSongs([String? query]) async {
+    // Load the ordered local SQLite catalogue, then filter the current query
+    // against number, title, lyrics and theme keywords. This also avoids
+    // SQLite LIKE/casting differences across older Android SQLite versions.
+    final allSongs = await SongDatabase.instance.searchSongs(sortBy: _sortBy, descending: _descending);
+    final term = (query ?? _search.text).trim().toLowerCase();
+    if (term.isEmpty) return allSongs;
+    return allSongs.where((song) =>
+      song.songNumber.toString().contains(term) ||
+      song.title.toLowerCase().contains(term) ||
+      song.lyrics.toLowerCase().contains(term) ||
+      song.searchTerms.toLowerCase().contains(term)
+    ).toList(growable: false);
+  }
   void _refresh([String? query]) {
     final request = ++_searchRequest;
     final searchText = query ?? _search.text;
