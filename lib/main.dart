@@ -243,10 +243,28 @@ class _SongLyrics extends StatelessWidget {
         if (is258 && index < 2)
           SelectableText(blocks[index].trim(), textAlign: TextAlign.center, style: style.copyWith(fontSize: fontSize - 1.5, fontWeight: FontWeight.w600))
         else
-          SelectableText(
-            '${is258 ? index - 1 : index + 1}.  ${blocks[index].trim()}',
-            textAlign: TextAlign.center,
-            style: style,
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: 34,
+                  child: Text(
+                    '${is258 ? index - 1 : index + 1}.',
+                    textAlign: TextAlign.left,
+                    style: style,
+                  ),
+                ),
+                Expanded(
+                  child: SelectableText(
+                    blocks[index].trim(),
+                    textAlign: TextAlign.left,
+                    style: style,
+                  ),
+                ),
+              ],
+            ),
           ),
       ],
       const SizedBox(height: 20),
