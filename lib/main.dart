@@ -41,7 +41,12 @@ class _SongIndexPageState extends State<SongIndexPage> {
   List<Song> _visibleSongs = <Song>[];
   bool _isLoadingSongs = true;
   String? _loadError;
-  @override void initState() { super.initState(); _loadSongs(); _initSpeech(); }
+  @override void initState() { super.initState(); _search.addListener(_handleSearchChanged); _loadSongs(); _initSpeech(); }
+
+  void _handleSearchChanged() {
+    if (!mounted) return;
+    setState(() { _applyFilter(); });
+  }
   Future<void> _initSpeech() async { _speechAvailable = await _speech.initialize(); if (mounted) setState(() {}); }
   Future<void> _toggleVoiceSearch() async {
     if (!_speechAvailable) await _initSpeech();
@@ -110,7 +115,7 @@ class _SongIndexPageState extends State<SongIndexPage> {
         padding: const EdgeInsets.fromLTRB(10, 8, 10, 12),
         child: Column(children: [
           TextField(
-            controller: _search, onChanged: (value) => _refresh(value), onSubmitted: (value) => _refresh(value), textInputAction: TextInputAction.search,
+            controller: _search, textInputAction: TextInputAction.search,
             decoration: InputDecoration(
               hintText: 'गीत नंबर, नाम, lyrics या विषय खोजें',
               prefixIcon: const Icon(Icons.search),
