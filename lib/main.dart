@@ -37,9 +37,11 @@ class _SongIndexPageState extends State<SongIndexPage> {
   bool _listening = false;
   String _sortBy = 'song_number';
   bool _descending = false;
-  late Future<List<Song>> _songs;
-  int _searchRequest = 0;
-  @override void initState() { super.initState(); _songs = _loadSongs(); _initSpeech(); }
+  List<Song> _allSongs = <Song>[];
+  List<Song> _visibleSongs = <Song>[];
+  bool _isLoadingSongs = true;
+  String? _loadError;
+  @override void initState() { super.initState(); _loadSongs(); _initSpeech(); }
   Future<void> _initSpeech() async { _speechAvailable = await _speech.initialize(); if (mounted) setState(() {}); }
   Future<void> _toggleVoiceSearch() async {
     if (!_speechAvailable) await _initSpeech();
@@ -48,27 +50,46 @@ class _SongIndexPageState extends State<SongIndexPage> {
     setState(() => _listening = true);
     await _speech.listen(onResult: (result) { _search.text = result.recognizedWords; _refresh(); if (result.finalResult && mounted) setState(() => _listening = false); }, localeId: 'hi_IN');
   }
-  Future<List<Song>> _loadSongs([String? query]) async {
-    // Load the ordered local SQLite catalogue, then filter the current query
-    // against number, title, lyrics and theme keywords. This also avoids
-    // SQLite LIKE/casting differences across older Android SQLite versions.
-    final allSongs = await SongDatabase.instance.searchSongs(sortBy: _sortBy, descending: _descending);
-    final term = (query ?? _search.text).trim().toLowerCase();
-    if (term.isEmpty) return allSongs;
-    return allSongs.where((song) =>
+  Future<void> _loadSongs() async {
+    try {
+      final songs = await SongDatabase.instance.searchSongs(sortBy: _sortBy, descending: _descending);
+      if (!mounted) return;
+      setState(() {
+        _allSongs = songs;
+        _isLoadingSongs = false;
+        _loadError = null;
+        _applyFilter();
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() { _isLoadingSongs = false; _loadError = error.toString(); });
+    }
+  }
+
+  void _applyFilter() {
+    final term = _search.text.trim().toLowerCase();
+    if (term.isEmpty) {
+      _visibleSongs = List<Song>.of(_allSongs);
+      return;
+    }
+    _visibleSongs = _allSongs.where((song) =>
       song.songNumber.toString().contains(term) ||
       song.title.toLowerCase().contains(term) ||
       song.lyrics.toLowerCase().contains(term) ||
       song.searchTerms.toLowerCase().contains(term)
     ).toList(growable: false);
   }
+
   void _refresh([String? query]) {
-    final request = ++_searchRequest;
-    final searchText = query ?? _search.text;
-    setState(() => _songs = _loadSongs(searchText));
-    // Each keystroke starts a fresh SQLite query immediately; the FutureBuilder
-    // is always bound to the newest query rather than a stale controller value.
-    if (request != _searchRequest) return;
+    if (query != null && query != _search.text) {
+      _search.value = TextEditingValue(text: query, selection: TextSelection.collapsed(offset: query.length));
+    }
+    setState(_applyFilter);
+  }
+
+  void _changeSort(String sortBy) {
+    setState(() => _sortBy = sortBy);
+    _loadSongs();
   }
   @override void dispose() { _speech.stop(); _search.dispose(); super.dispose(); }
   @override Widget build(BuildContext context) {
@@ -82,7 +103,7 @@ class _SongIndexPageState extends State<SongIndexPage> {
         actions: [
           IconButton(tooltip: widget.isDark ? 'Light mode' : 'Dark mode', onPressed: widget.onToggleTheme, icon: Icon(widget.isDark ? Icons.light_mode : Icons.dark_mode)),
           IconButton(tooltip: 'About Song of Zion', onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AboutPage())), icon: const Icon(Icons.info_outline)),
-          IconButton(tooltip: 'Sort order', onPressed: () { setState(() => _descending = !_descending); _refresh(); }, icon: const Icon(Icons.swap_vert)),
+          IconButton(tooltip: 'Sort order', onPressed: () { setState(() => _descending = !_descending); _loadSongs(); }, icon: const Icon(Icons.swap_vert)),
         ],
       ),
       body: Padding(
@@ -106,34 +127,35 @@ class _SongIndexPageState extends State<SongIndexPage> {
           Row(children: [
             const Text('Find Song', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
             const SizedBox(width: 6),
-            ChoiceChip(label: const Text('By Number', style: TextStyle(fontSize: 12)), selected: _sortBy == 'song_number', onSelected: (_) { setState(() => _sortBy = 'song_number'); _refresh(); }),
+            ChoiceChip(label: const Text('By Number', style: TextStyle(fontSize: 12)), selected: _sortBy == 'song_number', onSelected: (_) => _changeSort('song_number')),
             const SizedBox(width: 6),
-            ChoiceChip(label: const Text('By Title', style: TextStyle(fontSize: 12)), selected: _sortBy == 'title', onSelected: (_) { setState(() => _sortBy = 'title'); _refresh(); }),
+            ChoiceChip(label: const Text('By Title', style: TextStyle(fontSize: 12)), selected: _sortBy == 'title', onSelected: (_) => _changeSort('title')),
           ]),
           const SizedBox(height: 6),
-          Expanded(child: FutureBuilder<List<Song>>(
-            key: ValueKey('${_search.text}|$_sortBy|$_descending|$_searchRequest'),
-            future: _songs,
-            builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
-              if (snapshot.hasError) return Center(child: Text('गीत लोड नहीं हो सके: ${snapshot.error}'));
-              final songs = snapshot.data ?? const <Song>[];
-              if (songs.isEmpty) return const _EmptyLibrary();
-              return ListView.separated(
-                itemCount: songs.length, separatorBuilder: (_, __) => const SizedBox(height: 7),
-                itemBuilder: (context, index) {
-                  final song = songs[index];
-                  return Card(margin: EdgeInsets.zero, child: ListTile(
-                    leading: CircleAvatar(radius: 19, child: Text('${index + 1}', style: const TextStyle(fontSize: 14))),
-                    title: Text(song.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
-                    subtitle: Text('गीत नंबर ${song.songNumber}', style: const TextStyle(fontSize: 12)),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () async { final allSongs = await SongDatabase.instance.searchSongs(sortBy: _sortBy, descending: _descending); final start = allSongs.indexWhere((item) => item.songNumber == song.songNumber); if (!context.mounted) return; Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SongReaderPage(song: song, songs: allSongs, currentIndex: start < 0 ? 0 : start))); },
-                  ));
-                },
-              );
-            },
-          )),
+          Expanded(child: _isLoadingSongs
+              ? const Center(child: CircularProgressIndicator())
+              : _loadError != null
+                  ? Center(child: Text('गीत लोड नहीं हो सके: $_loadError'))
+                  : _visibleSongs.isEmpty
+                      ? const _EmptyLibrary()
+                      : ListView.separated(
+                          itemCount: _visibleSongs.length,
+                          separatorBuilder: (_, __) => const SizedBox(height: 7),
+                          itemBuilder: (context, index) {
+                            final song = _visibleSongs[index];
+                            return Card(margin: EdgeInsets.zero, child: ListTile(
+                              leading: CircleAvatar(radius: 19, child: Text('${index + 1}', style: const TextStyle(fontSize: 14))),
+                              title: Text(song.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
+                              subtitle: Text('गीत नंबर ${song.songNumber}', style: const TextStyle(fontSize: 12)),
+                              trailing: const Icon(Icons.chevron_right),
+                              onTap: () {
+                                final start = _allSongs.indexWhere((item) => item.songNumber == song.songNumber);
+                                Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SongReaderPage(song: song, songs: _allSongs, currentIndex: start < 0 ? 0 : start)));
+                              },
+                            ));
+                          },
+                        )),
+
         ]),
       ),
     );
