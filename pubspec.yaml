@@ -24,13 +24,13 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/images/app_icon.jpg
+    - assets/images/app_icon.png
     - assets/data/songs.json
     - assets/data/song_drafts.json
 
 flutter_launcher_icons:
   android: true
   ios: true
-  image_path: assets/images/app_icon.jpg
+  image_path: assets/images/app_icon.png
   adaptive_icon_background: '#10245A'
-  adaptive_icon_foreground: assets/images/app_icon.jpg
+  adaptive_icon_foreground: assets/images/app_icon.png
