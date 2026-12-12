@@ -47,3 +47,18 @@ No song lyrics are considered verified until they have been checked against the 
 - [ ] Import and validate source song content.
 - [ ] Voice search.
 - [ ] Android/iOS build and device testing.
+
+
+## Release and song catalogue policy
+
+- Each APK contains the app and the complete approved text catalogue in `assets/data/songs.json`.
+- On first database access after install/update, approved bundled songs are synchronized into the existing SQLite database in one transaction.
+- New song numbers are inserted; changed records are updated in place by song number; unchanged records are left untouched. Existing songs not present in the APK are not deleted.
+- The SQLite database is not deleted or recreated for song catalogue updates. Schema changes require a versioned migration.
+- Original scanned images and PDF source documents are retained outside the Flutter app assets and are never bundled in the APK. Only the launcher icon and approved song text are app assets.
+- Unreviewed draft text is kept in the repository for editorial review, not bundled into the app.
+- GitHub's approved `songs.json` catalogue is the authoritative source; manually edited local song text for a song number is replaced by the approved bundled version at the next APK update.
+
+## Android update signing
+
+For Android to accept an APK update over an existing installation, every distributed APK must use the same application ID and signing certificate, and its version code must increase. CI debug builds currently use ephemeral runner signing and are not suitable as a guaranteed upgrade path. A persistent release keystore must be configured through GitHub Actions secrets before distributing upgrade-compatible APKs.

@@ -53,8 +53,6 @@ class SongDatabase {
     // access after launch. New song numbers are inserted and existing numbers
     // are replaced with the APK's latest title, lyrics, and search terms.
     await _importBundledSongs(_database!);
-    await _createDraftSchema(_database!);
-    await _importBundledDrafts(_database!);
     return _database!;
   }
 
@@ -74,21 +72,6 @@ class SongDatabase {
     );
   }
 
-  Future<void> _importBundledDrafts(Database db) async {
-    final raw = await rootBundle.loadString('assets/data/song_drafts.json');
-    final records = jsonDecode(raw) as List<dynamic>;
-    final batch = db.batch();
-    for (final item in records) {
-      final draft = Map<String, dynamic>.from(item as Map);
-      batch.insert(
-        'song_import_drafts',
-        draft,
-        conflictAlgorithm: ConflictAlgorithm.ignore,
-      );
-    }
-    await batch.commit(noResult: true);
-  }
-
   Future<void> _createSchema(Database db) async {
     await db.execute('''
       CREATE TABLE IF NOT EXISTS songs (
@@ -103,54 +86,62 @@ class SongDatabase {
     await db.execute(
       'CREATE INDEX IF NOT EXISTS idx_songs_title ON songs(title COLLATE NOCASE)',
     );
-    await db.execute('''
-      CREATE TABLE IF NOT EXISTS song_import_drafts (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        song_number INTEGER,
-        title TEXT NOT NULL,
-        lyrics TEXT NOT NULL,
-        source_file TEXT NOT NULL,
-        review_status TEXT NOT NULL DEFAULT 'needs_review'
-      )
-    ''');
-    await db.execute(
-      'CREATE INDEX IF NOT EXISTS idx_song_drafts_source ON song_import_drafts(source_file)',
-    );
   }
 
   Future<void> _importBundledSongs(Database db) async {
     final raw = await rootBundle.loadString('assets/data/songs.json');
     final records = jsonDecode(raw) as List<dynamic>;
-    final batch = db.batch();
-    for (final item in records) {
+    final songs = records.map((item) {
       final song = Map<String, dynamic>.from(item as Map);
-      batch.insert(
-        'songs',
-        {
-          'song_number': song['song_number'],
-          'title': song['title'],
-          'lyrics': song['lyrics'],
-          'source_file': song['source_file'],
-          'search_terms': (song['search_terms'] as String?) ?? '',
-        },
-        conflictAlgorithm: ConflictAlgorithm.replace,
-      );
-    }
-    await batch.commit(noResult: true);
+      return <String, Object?>{
+        'song_number': song['song_number'],
+        'title': song['title'],
+        'lyrics': song['lyrics'],
+        'source_file': song['source_file'],
+        'search_terms': (song['search_terms'] as String?) ?? '',
+      };
+    }).toList(growable: false);
+    await _syncSongs(db, songs);
+  }
+
+  // Apply a complete catalogue update atomically. Updating existing rows in place
+  // preserves their SQLite ids and works on older Android SQLite versions that do
+  // not support INSERT ... ON CONFLICT DO UPDATE.
+  Future<void> _syncSongs(
+    DatabaseExecutor executor,
+    List<Map<String, Object?>> records,
+  ) async {
+    await executor.transaction((txn) async {
+      for (final record in records) {
+        final number = record['song_number'];
+        final existing = await txn.query(
+          'songs',
+          where: 'song_number = ?',
+          whereArgs: [number],
+          limit: 1,
+        );
+        if (existing.isEmpty) {
+          await txn.insert('songs', record);
+        } else {
+          final current = existing.first;
+          final changed = record.entries.any((entry) => current[entry.key] != entry.value);
+          if (changed) {
+            await txn.update(
+              'songs',
+              record,
+              where: 'song_number = ?',
+              whereArgs: [number],
+            );
+          }
+        }
+      }
+    });
   }
 
   /// Upsert reviewed songs when a later PDF or image batch is imported.
   Future<void> upsertSongs(List<Map<String, Object?>> records) async {
     final db = await database;
-    final batch = db.batch();
-    for (final record in records) {
-      batch.insert(
-        'songs',
-        record,
-        conflictAlgorithm: ConflictAlgorithm.replace,
-      );
-    }
-    await batch.commit(noResult: true);
+    await _syncSongs(db, records);
   }
 
   Future<List<Song>> searchSongs({
