@@ -108,10 +108,10 @@ class SongDatabase {
   // preserves their SQLite ids and works on older Android SQLite versions that do
   // not support INSERT ... ON CONFLICT DO UPDATE.
   Future<void> _syncSongs(
-    DatabaseExecutor executor,
+    Database db,
     List<Map<String, Object?>> records,
   ) async {
-    await executor.transaction((txn) async {
+    await db.transaction((txn) async {
       for (final record in records) {
         final number = record['song_number'];
         final existing = await txn.query(
