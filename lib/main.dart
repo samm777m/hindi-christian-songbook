@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 import 'data/song_database.dart';
 import 'models/song.dart';
@@ -188,16 +189,32 @@ class SongReaderPage extends StatefulWidget {
 }
 class _SongReaderPageState extends State<SongReaderPage> {
   late int _currentIndex;
-  double _fontSize = 16;
-  double _scaleStartFontSize = 16;
+  double _fontSize = 14;
+  double _scaleStartFontSize = 14;
   bool _keepAwake = false;
-  @override void initState() { super.initState(); _currentIndex = widget.currentIndex; }
+  @override void initState() { super.initState(); _currentIndex = widget.currentIndex; _loadFontSize(); }
+  static const String _fontSizePreferenceKey = 'song_font_size';
+  Future<void> _loadFontSize() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getDouble(_fontSizePreferenceKey);
+    if (!mounted || saved == null) return;
+    setState(() => _fontSize = saved.clamp(12.0, 32.0));
+  }
+  Future<void> _saveFontSize() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setDouble(_fontSizePreferenceKey, _fontSize);
+  }
+  void _changeFontSize(double delta) {
+    setState(() => _fontSize = (_fontSize + delta).clamp(12.0, 32.0));
+    _saveFontSize();
+  }
   void _moveSong(int delta) { final next = _currentIndex + delta; if (next < 0 || next >= widget.songs.length) return; setState(() => _currentIndex = next); }
   Song get _currentSong => widget.songs[_currentIndex];
   void _scaleStart(ScaleStartDetails details) { _scaleStartFontSize = _fontSize; }
   void _scaleUpdate(ScaleUpdateDetails details) {
-    if (details.pointerCount >= 2) setState(() => _fontSize = (_scaleStartFontSize * details.scale).clamp(13.0, 32.0));
+    if (details.pointerCount >= 2) setState(() => _fontSize = (_scaleStartFontSize * details.scale).clamp(12.0, 32.0));
   }
+  void _scaleEnd(ScaleEndDetails details) { _saveFontSize(); }
   Future<void> _toggleKeepAwake() async {
     setState(() => _keepAwake = !_keepAwake);
     if (_keepAwake) { await WakelockPlus.enable(); } else { await WakelockPlus.disable(); }
@@ -205,8 +222,8 @@ class _SongReaderPageState extends State<SongReaderPage> {
   @override void dispose() { if (_keepAwake) WakelockPlus.disable(); super.dispose(); }
   @override Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text('गीत नंबर ${_currentSong.songNumber}'), actions: [
-      IconButton(tooltip: 'Decrease font size', onPressed: () => setState(() => _fontSize = (_fontSize - 1).clamp(13.0, 32.0)), icon: const Icon(Icons.text_decrease)),
-      IconButton(tooltip: 'Increase font size', onPressed: () => setState(() => _fontSize = (_fontSize + 1).clamp(13.0, 32.0)), icon: const Icon(Icons.text_increase)),
+      IconButton(tooltip: 'Decrease font size', onPressed: () => _changeFontSize(-1), icon: const Icon(Icons.text_decrease)),
+      IconButton(tooltip: 'Increase font size', onPressed: () => _changeFontSize(1), icon: const Icon(Icons.text_increase)),
       IconButton(tooltip: _keepAwake ? 'Allow screen to sleep' : 'Keep screen awake', onPressed: _toggleKeepAwake, icon: Icon(_keepAwake ? Icons.screen_lock_portrait : Icons.screen_lock_landscape)),
     ]),
     body: Padding(
@@ -217,6 +234,7 @@ class _SongReaderPageState extends State<SongReaderPage> {
         Expanded(child: GestureDetector(
           onScaleStart: _scaleStart,
           onScaleUpdate: _scaleUpdate,
+          onScaleEnd: _scaleEnd,
           child: SingleChildScrollView(child: _SongLyrics(song: _currentSong, fontSize: _fontSize)),
         )),
       ]),
