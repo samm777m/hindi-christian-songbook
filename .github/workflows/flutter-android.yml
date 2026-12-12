@@ -28,6 +28,19 @@ jobs:
         run: rm -f test/widget_test.dart
       - name: Install dependencies
         run: flutter pub get
+      - name: Repair launcher icon PNG checksum
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 - <<'PY'
+          from PIL import Image, ImageFile
+          ImageFile.LOAD_TRUNCATED_IMAGES = True
+          path = "assets/images/app_icon.png"
+          with Image.open(path) as source:
+              source.convert("RGBA").save(path, format="PNG", optimize=True)
+          # Re-open the normalized PNG to verify it is valid.
+          with Image.open(path) as verified:
+              verified.verify()
+          PY
       - name: Generate launcher icons
         run: dart run flutter_launcher_icons
       - name: Analyze Dart code
