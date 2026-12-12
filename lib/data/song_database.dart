@@ -49,8 +49,9 @@ class SongDatabase {
         }
       },
     );
-    // Import newly bundled records on each app launch. Existing song numbers
-    // are left untouched so local edits are not overwritten.
+    // Synchronize the complete song catalogue bundled in this APK on first database
+    // access after launch. New song numbers are inserted and existing numbers
+    // are replaced with the APK's latest title, lyrics, and search terms.
     await _importBundledSongs(_database!);
     await _createDraftSchema(_database!);
     await _importBundledDrafts(_database!);
@@ -132,7 +133,7 @@ class SongDatabase {
           'source_file': song['source_file'],
           'search_terms': (song['search_terms'] as String?) ?? '',
         },
-        conflictAlgorithm: ConflictAlgorithm.ignore,
+        conflictAlgorithm: ConflictAlgorithm.replace,
       );
     }
     await batch.commit(noResult: true);
