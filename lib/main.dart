@@ -329,7 +329,7 @@ class _SongTextBlock extends StatelessWidget {
       lines[0] = lines[0].substring(stanzaMatch.end);
     }
 
-    final marker = RegExp(r'\s+\[दायाँ: (.*?)\]);
+    final marker = RegExp(r'\s+\[दायाँ: (.*?)\]$');
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 3),
       child: Row(
