@@ -62,3 +62,10 @@ No song lyrics are considered verified until they have been checked against the 
 ## Android update signing
 
 For Android to accept an APK update over an existing installation, every distributed APK must use the same application ID and signing certificate, and its version code must increase. CI debug builds currently use ephemeral runner signing and are not suitable as a guaranteed upgrade path. A persistent release keystore must be configured through GitHub Actions secrets before distributing upgrade-compatible APKs.
+
+
+## Two-song review APK
+
+The current preview catalogue contains only Songs 1 and 2, transcribed from the original printed PDF pages. It retains the scripture reference, tune reference, page heading, chorus text, stanza numbering, and Song 2 right-column annotations. The review build is intended for on-device layout and content approval before any additional songs are imported.
+
+Build validation refresh after reader cleanup and syntax correction.

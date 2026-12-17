@@ -11,7 +11,7 @@ class SongDatabase {
 
   static final SongDatabase instance = SongDatabase._();
   static const _databaseName = 'hindi_christian_songbook.db';
-  static const _databaseVersion = 5;
+  static const _databaseVersion = 8;
 
   Database? _database;
 
@@ -47,6 +47,28 @@ class SongDatabase {
           final hasSearchTerms = columns.any((column) => column['name'] == 'search_terms');
           if (!hasSearchTerms) await db.execute('ALTER TABLE songs ADD COLUMN search_terms TEXT NOT NULL DEFAULT \'\'');
         }
+        // Version 6: replace the temporary seed catalogue with the reviewed
+        // bundled preview catalogue while retaining all tables and app features.
+        if (oldVersion < 6) {
+          await db.delete('songs');
+        }
+        if (oldVersion < 7) {
+          final columns = await db.rawQuery('PRAGMA table_info(songs)');
+          final names = columns.map((column) => column['name']).toSet();
+          if (!names.contains('scripture')) {
+            await db.execute("ALTER TABLE songs ADD COLUMN scripture TEXT NOT NULL DEFAULT ''");
+          }
+          if (!names.contains('tune_reference')) {
+            await db.execute("ALTER TABLE songs ADD COLUMN tune_reference TEXT NOT NULL DEFAULT ''");
+          }
+        }
+        if (oldVersion < 8) {
+          final columns = await db.rawQuery('PRAGMA table_info(songs)');
+          final names = columns.map((column) => column['name']).toSet();
+          if (!names.contains('page_heading')) {
+            await db.execute("ALTER TABLE songs ADD COLUMN page_heading TEXT NOT NULL DEFAULT ''");
+          }
+        }
       },
     );
     // Synchronize the complete song catalogue bundled in this APK on first database
@@ -80,7 +102,10 @@ class SongDatabase {
         title TEXT NOT NULL,
         lyrics TEXT NOT NULL,
         source_file TEXT,
-        search_terms TEXT NOT NULL DEFAULT ''
+        search_terms TEXT NOT NULL DEFAULT '',
+        scripture TEXT NOT NULL DEFAULT '',
+        tune_reference TEXT NOT NULL DEFAULT '',
+        page_heading TEXT NOT NULL DEFAULT ''
       )
     ''');
     await db.execute(
@@ -99,6 +124,9 @@ class SongDatabase {
         'lyrics': song['lyrics'],
         'source_file': song['source_file'],
         'search_terms': (song['search_terms'] as String?) ?? '',
+        'scripture': (song['scripture'] as String?) ?? '',
+        'tune_reference': (song['tune_reference'] as String?) ?? '',
+        'page_heading': (song['page_heading'] as String?) ?? '',
       };
     }).toList(growable: false);
     await _syncSongs(db, songs);
