@@ -68,4 +68,4 @@ For Android to accept an APK update over an existing installation, every distrib
 
 The current preview catalogue contains only Songs 1 and 2, transcribed from the original printed PDF pages. It retains the scripture reference, tune reference, page heading, chorus text, stanza numbering, and Song 2 right-column annotations. The review build is intended for on-device layout and content approval before any additional songs are imported.
 
-Build validation refresh after reader cleanup.
+Build validation refresh after reader cleanup and syntax correction.
