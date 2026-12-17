@@ -11,7 +11,7 @@ class SongDatabase {
 
   static final SongDatabase instance = SongDatabase._();
   static const _databaseName = 'hindi_christian_songbook.db';
-  static const _databaseVersion = 5;
+  static const _databaseVersion = 6;
 
   Database? _database;
 
@@ -46,6 +46,11 @@ class SongDatabase {
           final columns = await db.rawQuery('PRAGMA table_info(songs)');
           final hasSearchTerms = columns.any((column) => column['name'] == 'search_terms');
           if (!hasSearchTerms) await db.execute('ALTER TABLE songs ADD COLUMN search_terms TEXT NOT NULL DEFAULT \'\'');
+        }
+        // Version 6: replace the temporary seed catalogue with the reviewed
+        // bundled preview catalogue while retaining all tables and app features.
+        if (oldVersion < 6) {
+          await db.delete('songs');
         }
       },
     );
