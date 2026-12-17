@@ -293,28 +293,8 @@ class _SongTextBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final lines = text.split('\\n');
-    final marker = RegExp(r'\\s+\\[दायाँ: (.*?)\\]
-  const AboutPage({super.key});
-  @override Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('About Song of Zion')),
-    body: ListView(padding: const EdgeInsets.all(20), children: const [
-      Text('About Song of Zion', style: TextStyle(fontSize: 25, fontWeight: FontWeight.bold)),
-      SizedBox(height: 8), Text('Sing together, anytime, anywhere.', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
-      SizedBox(height: 10),
-      Text('Song of Zion makes it simple to find, sing, and share Christian hymns and worship songs right from your phone. Whether you are leading Sunday worship, practicing at home, or singing in a small fellowship group, your favorite lyrics are always in your pocket.'),
-      SizedBox(height: 20), Text('Why We Built It', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold)), SizedBox(height: 6),
-      Text('Paper hymnals get worn out, left behind, or hard to read in dim rooms. We created Song of Zion so churches, worship leaders, and everyday believers can have a clean, reliable songbook that works smoothly on mobile devices—even when your internet connection is spotty.'),
-      SizedBox(height: 20), Text('What You Can Do', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold)), SizedBox(height: 6),
-      Text('• Search fast: Find songs by title, number, lyrics, or theme in seconds.\n• Read comfortably: Adjust font size, switch to dark mode, and keep the screen awake while you sing.\n• Stay ready for service: Save setlists or favorite songs for quick access on Sundays and midweek meetings.'),
-      SizedBox(height: 20), Text('Our Heart', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold)), SizedBox(height: 6),
-      Text('Music helps us lift our voices, remember Scripture, and worship side by side. Our goal is to keep the focus on the songs and the community singing them—without clutter, confusion, or distractions.'),
-      SizedBox(height: 20), Text('Get in Touch', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold)), SizedBox(height: 6),
-      Text('Spot a typo, have a song request, or want to share feedback? We’d love to hear from you at samm777@gmail.com or bethelnagpur.in.'),
-    ]),
-  );
-}
-);
+    final lines = text.split('\n');
+    final marker = RegExp(r'\s+\[दायाँ: (.*?)\]$');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -333,8 +313,11 @@ class _SongTextBlock extends StatelessWidget {
                 const SizedBox(width: 8),
                 SizedBox(
                   width: 128,
-                  child: SelectableText(rightText, textAlign: TextAlign.right,
-                    style: style.copyWith(fontSize: style.fontSize! * 0.9)),
+                  child: SelectableText(
+                    rightText,
+                    textAlign: TextAlign.right,
+                    style: style.copyWith(fontSize: (style.fontSize ?? 14) * 0.9),
+                  ),
                 ),
               ],
             );
