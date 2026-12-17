@@ -410,4 +410,3 @@ class AboutPage extends StatelessWidget {
     ]),
   );
 }
-)
