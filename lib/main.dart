@@ -256,7 +256,7 @@ class _SongLyrics extends StatelessWidget {
   Widget build(BuildContext context) {
     final blocks = song.lyrics
         .trim()
-        .split(RegExp(r'\\n\\s*\\n'))
+        .split(RegExp(r'\n\s*\n'))
         .where((block) => block.trim().isNotEmpty)
         .toList(growable: false);
     final style = TextStyle(fontSize: fontSize, height: 1.22);
