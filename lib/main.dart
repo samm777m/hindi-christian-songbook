@@ -270,7 +270,23 @@ class _SongLyrics extends StatelessWidget {
           const Center(child: Text('भजन संहिता - आराधना', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold))),
           const SizedBox(height: 7),
         ] else ...[
-          const Align(alignment: Alignment.centerLeft, child: Text('भजन संहिता - आराधना', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600))),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'भजन संहिता - आराधना',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Container(
+                height: 1,
+                color: Theme.of(context).dividerColor,
+              ),
+            ],
+          ),
         ],
         if (song.tuneReference.isNotEmpty) ...[
           const SizedBox(height: 8),
