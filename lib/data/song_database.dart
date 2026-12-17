@@ -11,7 +11,7 @@ class SongDatabase {
 
   static final SongDatabase instance = SongDatabase._();
   static const _databaseName = 'hindi_christian_songbook.db';
-  static const _databaseVersion = 7;
+  static const _databaseVersion = 8;
 
   Database? _database;
 
@@ -62,6 +62,13 @@ class SongDatabase {
             await db.execute("ALTER TABLE songs ADD COLUMN tune_reference TEXT NOT NULL DEFAULT ''");
           }
         }
+        if (oldVersion < 8) {
+          final columns = await db.rawQuery('PRAGMA table_info(songs)');
+          final names = columns.map((column) => column['name']).toSet();
+          if (!names.contains('page_heading')) {
+            await db.execute("ALTER TABLE songs ADD COLUMN page_heading TEXT NOT NULL DEFAULT ''");
+          }
+        }
       },
     );
     // Synchronize the complete song catalogue bundled in this APK on first database
@@ -97,7 +104,8 @@ class SongDatabase {
         source_file TEXT,
         search_terms TEXT NOT NULL DEFAULT '',
         scripture TEXT NOT NULL DEFAULT '',
-        tune_reference TEXT NOT NULL DEFAULT ''
+        tune_reference TEXT NOT NULL DEFAULT '',
+        page_heading TEXT NOT NULL DEFAULT ''
       )
     ''');
     await db.execute(
@@ -118,6 +126,7 @@ class SongDatabase {
         'search_terms': (song['search_terms'] as String?) ?? '',
         'scripture': (song['scripture'] as String?) ?? '',
         'tune_reference': (song['tune_reference'] as String?) ?? '',
+        'page_heading': (song['page_heading'] as String?) ?? '',
       };
     }).toList(growable: false);
     await _syncSongs(db, songs);
