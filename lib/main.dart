@@ -229,15 +229,7 @@ class _SongReaderPageState extends State<SongReaderPage> {
     body: Padding(
       padding: const EdgeInsets.fromLTRB(6, 10, 6, 12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(
-          _currentSong.title,
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-            fontSize: _fontSize + 2,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 8),
         Expanded(child: GestureDetector(
           onScaleStart: _scaleStart,
           onScaleUpdate: _scaleUpdate,
@@ -263,7 +255,7 @@ class _SongLyrics extends StatelessWidget {
   Widget build(BuildContext context) {
     final blocks = song.lyrics
         .trim()
-        .split(RegExp(r'\\n\\s*\\n'))
+        .split(RegExp(r'\n\s*\n'))
         .where((block) => block.trim().isNotEmpty)
         .toList(growable: false);
     final lyricStyle = TextStyle(fontSize: fontSize, height: 1.30);
@@ -272,12 +264,14 @@ class _SongLyrics extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Center(
-          child: Text(
-            'भजन संहिता - आराधना',
-            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-          ),
-        ),
+        if (song.pageHeading.isNotEmpty) ...[
+          Center(child: Text(song.pageHeading, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold))),
+          const SizedBox(height: 3),
+          const Center(child: Text('भजन संहिता - आराधना', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold))),
+          const SizedBox(height: 7),
+        ] else ...[
+          const Align(alignment: Alignment.centerLeft, child: Text('भजन संहिता - आराधना', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600))),
+        ],
         if (song.tuneReference.isNotEmpty) ...[
           const SizedBox(height: 8),
           Row(
@@ -328,14 +322,95 @@ class _SongTextBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final lines = text.split('\\n');
-    final stanzaMatch = RegExp(r'^(\\d+)\\.\\s*').firstMatch(lines.first);
+    final lines = text.split('\n');
+    final stanzaMatch = RegExp(r'^(\d+)\.\s*').firstMatch(lines.first);
     final stanzaNumber = stanzaMatch?.group(1);
     if (stanzaMatch != null) {
       lines[0] = lines[0].substring(stanzaMatch.end);
     }
 
-    final marker = RegExp(r'\\s+\\[दायाँ: (.*?)\\]$');
+    final marker = RegExp(r'\s+\[दायाँ: (.*?)\]);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 3),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 31,
+            child: stanzaNumber == null
+                ? const SizedBox.shrink()
+                : Text('$stanzaNumber.', style: numberStyle),
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final line in lines)
+                  Builder(builder: (context) {
+                    final match = marker.firstMatch(line);
+                    final mainText = match == null
+                        ? line
+                        : line.substring(0, match.start).trimRight();
+                    final rightText = match?.group(1);
+                    if (rightText == null) {
+                      return SelectableText(
+                        mainText,
+                        textAlign: TextAlign.left,
+                        style: style,
+                      );
+                    }
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: SelectableText(
+                            mainText,
+                            textAlign: TextAlign.left,
+                            style: style,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 150),
+                          child: SelectableText(
+                            rightText,
+                            textAlign: TextAlign.right,
+                            style: style.copyWith(fontSize: (style.fontSize ?? 14) * 0.88),
+                          ),
+                        ),
+                      ],
+                    );
+                  }),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class AboutPage extends StatelessWidget {
+  const AboutPage({super.key});
+  @override Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('About Song of Zion')),
+    body: ListView(padding: const EdgeInsets.all(20), children: const [
+      Text('About Song of Zion', style: TextStyle(fontSize: 25, fontWeight: FontWeight.bold)),
+      SizedBox(height: 8), Text('Sing together, anytime, anywhere.', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+      SizedBox(height: 10),
+      Text('Song of Zion makes it simple to find, sing, and share Christian hymns and worship songs right from your phone. Whether you are leading Sunday worship, practicing at home, or singing in a small fellowship group, your favorite lyrics are always in your pocket.'),
+      SizedBox(height: 20), Text('Why We Built It', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold)), SizedBox(height: 6),
+      Text('Paper hymnals get worn out, left behind, or hard to read in dim rooms. We created Song of Zion so churches, worship leaders, and everyday believers can have a clean, reliable songbook that works smoothly on mobile devices—even when your internet connection is spotty.'),
+      SizedBox(height: 20), Text('What You Can Do', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold)), SizedBox(height: 6),
+      Text('• Search fast: Find songs by title, number, lyrics, or theme in seconds.\n• Read comfortably: Adjust font size, switch to dark mode, and keep the screen awake while you sing.\n• Stay ready for service: Save setlists or favorite songs for quick access on Sundays and midweek meetings.'),
+      SizedBox(height: 20), Text('Our Heart', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold)), SizedBox(height: 6),
+      Text('Music helps us lift our voices, remember Scripture, and worship side by side. Our goal is to keep the focus on the songs and the community singing them—without clutter, confusion, or distractions.'),
+      SizedBox(height: 20), Text('Get in Touch', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold)), SizedBox(height: 6),
+      Text('Spot a typo, have a song request, or want to share feedback? We’d love to hear from you at samm777@gmail.com or bethelnagpur.in.'),
+    ]),
+  );
+}
+);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 3),
       child: Row(
