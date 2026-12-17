@@ -7,6 +7,7 @@ class Song {
     this.searchTerms = '',
     this.scripture = '',
     this.tuneReference = '',
+    this.pageHeading = '',
   });
 
   final int id;
@@ -16,6 +17,7 @@ class Song {
   final String searchTerms;
   final String scripture;
   final String tuneReference;
+  final String pageHeading;
 
   factory Song.fromMap(Map<String, Object?> map) => Song(
         id: map['id'] as int,
@@ -25,6 +27,7 @@ class Song {
         searchTerms: (map['search_terms'] as String?) ?? '',
         scripture: (map['scripture'] as String?) ?? '',
         tuneReference: (map['tune_reference'] as String?) ?? '',
+        pageHeading: (map['page_heading'] as String?) ?? '',
       );
 
   Map<String, Object?> toMap() => {
@@ -35,5 +38,6 @@ class Song {
         'search_terms': searchTerms,
         'scripture': scripture,
         'tune_reference': tuneReference,
+        'page_heading': pageHeading,
       };
 }
