@@ -24,41 +24,26 @@ A mobile songbook for Hindi Christian worship songs.
 
 The minimum Android version will be confirmed against the build environment and selected Flutter/plugin versions before release. The initial target is Android 5.0 (API 21) or newer, subject to dependency compatibility.
 
-## Repository layout
-
-The Flutter application will live at the repository root. Song source files and import tooling will be kept separate from the app code so that extracted lyrics can be reviewed before being loaded into the database.
-
 ## Song content workflow
 
-1. Extract text from the supplied songbook scans/PDFs.
-2. Preserve Hindi/Devanagari lyrics, stanza order, and song numbers.
-3. Review uncertain OCR output against the original pages.
-4. Import reviewed records into SQLite.
-5. Verify index entries and song navigation.
+1. Receive a song PDF, scan, or lyrics text from the user.
+2. Transcribe every printed element, including right-column text and numbers.
+3. Preserve song numbering, page sequence, stanza order, and original layout.
+4. Show the complete transcription to the user for checking.
+5. Import a song into SQLite only after explicit user approval.
 
-No song lyrics are considered verified until they have been checked against the source pages.
+Unverified OCR and draft transcriptions must never be imported into the approved catalogue.
 
-## Development status
+## Catalogue reset
 
-- [x] GitHub repository connected with write access.
-- [ ] Flutter project scaffold.
-- [ ] SQLite schema and repository layer.
-- [ ] Song index, sorting, search, and detail screen.
-- [ ] Import and validate source song content.
-- [ ] Voice search.
-- [ ] Android/iOS build and device testing.
+- The approved bundled catalogue is intentionally empty on branch `reset-empty-song-catalogue`.
+- SQLite schema and application features are retained.
+- Database version 6 clears existing song rows once when an installed version 5 database is upgraded. It does not delete the database file or schema.
+- Later songs are added only after the user has checked and approved their complete transcription.
+- Right-column entries are part of song content and must be stored with enough positional information to reproduce their placement in the song reader.
 
+## Release and signing
 
-## Release and song catalogue policy
-
-- Each APK contains the app and the complete approved text catalogue in `assets/data/songs.json`.
-- On first database access after install/update, approved bundled songs are synchronized into the existing SQLite database in one transaction.
-- New song numbers are inserted; changed records are updated in place by song number; unchanged records are left untouched. Existing songs not present in the APK are not deleted.
-- The SQLite database is not deleted or recreated for song catalogue updates. Schema changes require a versioned migration.
-- Original scanned images and PDF source documents are retained outside the Flutter app assets and are never bundled in the APK. Only the launcher icon and approved song text are app assets.
-- Unreviewed draft text is kept in the repository for editorial review, not bundled into the app.
-- GitHub's approved `songs.json` catalogue is the authoritative source; manually edited local song text for a song number is replaced by the approved bundled version at the next APK update.
-
-## Android update signing
-
-For Android to accept an APK update over an existing installation, every distributed APK must use the same application ID and signing certificate, and its version code must increase. CI debug builds currently use ephemeral runner signing and are not suitable as a guaranteed upgrade path. A persistent release keystore must be configured through GitHub Actions secrets before distributing upgrade-compatible APKs.
+- Original scanned images and PDF source documents are retained outside Flutter app assets.
+- GitHub's approved song catalogue is the source for bundled song content.
+- Android updates must use the same application ID and signing certificate, with an increased version code. A persistent release keystore must be configured in GitHub Actions before distributing upgrade-compatible APKs.
