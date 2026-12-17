@@ -251,38 +251,36 @@ class _SongLyrics extends StatelessWidget {
   const _SongLyrics({required this.song, required this.fontSize});
   final Song song;
   final double fontSize;
-  @override Widget build(BuildContext context) {
-    final blocks = song.lyrics.trim().split(RegExp(r'\n\s*\n')).where((b) => b.trim().isNotEmpty).toList();
-    final is258 = song.songNumber == 258;
+
+  @override
+  Widget build(BuildContext context) {
+    final blocks = song.lyrics
+        .trim()
+        .split(RegExp(r'\\n\\s*\\n'))
+        .where((block) => block.trim().isNotEmpty)
+        .toList(growable: false);
     final style = TextStyle(fontSize: fontSize, height: 1.22);
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      for (var index = 0; index < blocks.length; index++) ...[
-        if (index > 0) const SizedBox(height: 13),
-        if (is258 && index < 2)
-          SelectableText(blocks[index].trim(), textAlign: TextAlign.center, style: style.copyWith(fontSize: fontSize - 1.5, fontWeight: FontWeight.w600))
-        else
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(
-                  width: 34,
-                  child: Text(
-                    '${is258 ? index - 1 : index + 1}.',
-                    textAlign: TextAlign.left,
-                    style: style,
-                  ),
-                ),
-                Expanded(
-                  child: _SongTextBlock(text: blocks[index].trim(), style: style),
-                ),
-              ],
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var index = 0; index < blocks.length; index++) ...[
+          if (index > 0) const SizedBox(height: 13),
+          if (blocks[index].trim().startsWith('(भजन'))
+            SelectableText(
+              blocks[index].trim(),
+              textAlign: TextAlign.center,
+              style: style.copyWith(fontWeight: FontWeight.w600),
+            )
+          else
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              child: _SongTextBlock(text: blocks[index].trim(), style: style),
             ),
-          ),
+        ],
+        const SizedBox(height: 20),
       ],
-      const SizedBox(height: 20),
-    ]);
+    );
   }
 }
 
