@@ -11,7 +11,7 @@ class SongDatabase {
 
   static final SongDatabase instance = SongDatabase._();
   static const _databaseName = 'hindi_christian_songbook.db';
-  static const _databaseVersion = 5;
+  static const _databaseVersion = 6;
 
   Database? _database;
 
@@ -45,13 +45,17 @@ class SongDatabase {
         if (oldVersion < 5) {
           final columns = await db.rawQuery('PRAGMA table_info(songs)');
           final hasSearchTerms = columns.any((column) => column['name'] == 'search_terms');
-          if (!hasSearchTerms) await db.execute('ALTER TABLE songs ADD COLUMN search_terms TEXT NOT NULL DEFAULT \'\'');
+          if (!hasSearchTerms) await db.execute("ALTER TABLE songs ADD COLUMN search_terms TEXT NOT NULL DEFAULT ''");
+        }
+        // Version 6: start the reviewed catalogue from an empty song library.
+        // Keep the tables/schema and import-draft records; remove only song rows.
+        if (oldVersion < 6) {
+          await db.delete('songs');
         }
       },
     );
-    // Synchronize the complete song catalogue bundled in this APK on first database
-    // access after launch. New song numbers are inserted and existing numbers
-    // are replaced with the APK's latest title, lyrics, and search terms.
+    // The bundled catalogue is intentionally empty at this stage. Later, only
+    // user-reviewed and approved songs will be added to songs.json or upserted.
     await _importBundledSongs(_database!);
     return _database!;
   }
@@ -86,6 +90,7 @@ class SongDatabase {
     await db.execute(
       'CREATE INDEX IF NOT EXISTS idx_songs_title ON songs(title COLLATE NOCASE)',
     );
+    await _createDraftSchema(db);
   }
 
   Future<void> _importBundledSongs(Database db) async {
@@ -104,9 +109,7 @@ class SongDatabase {
     await _syncSongs(db, songs);
   }
 
-  // Apply a complete catalogue update atomically. Updating existing rows in place
-  // preserves their SQLite ids and works on older Android SQLite versions that do
-  // not support INSERT ... ON CONFLICT DO UPDATE.
+  // Apply approved catalogue updates atomically. Existing row IDs are preserved.
   Future<void> _syncSongs(
     Database db,
     List<Map<String, Object?>> records,
@@ -138,7 +141,7 @@ class SongDatabase {
     });
   }
 
-  /// Upsert reviewed songs when a later PDF or image batch is imported.
+  /// Add or update songs only after they have been reviewed and approved.
   Future<void> upsertSongs(List<Map<String, Object?>> records) async {
     final db = await database;
     await _syncSongs(db, records);
