@@ -130,6 +130,21 @@ class _SongIndexPageState extends State<SongIndexPage> {
             ),
           ),
           const SizedBox(height: 10),
+          if (_allSongs.any((song) => song.title.contains('OCR मसौदा')))
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: colors.tertiaryContainer,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                '${_allSongs.where((song) => song.title.contains('OCR मसौदा')).length} गीत OCR मसौदे के रूप में जोड़े गए हैं। कृपया प्रत्येक गीत को मूल PDF से मिलाकर जाँचें; ये अभी सत्यापित नहीं हैं।',
+                style: TextStyle(color: colors.onTertiaryContainer, fontSize: 12, fontWeight: FontWeight.w600),
+              ),
+            ),
+          if (_allSongs.any((song) => song.title.contains('OCR मसौदा')))
+            const SizedBox(height: 8),
           Row(children: [
             const Text('Find Song', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
             const SizedBox(width: 6),
