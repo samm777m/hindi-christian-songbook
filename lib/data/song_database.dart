@@ -116,7 +116,10 @@ class SongDatabase {
   Future<void> _importBundledSongs(Database db) async {
     final raw = await rootBundle.loadString('assets/data/songs.json');
     final records = jsonDecode(raw) as List<dynamic>;
-    final songs = records.map((item) {
+    final draftRaw = await rootBundle.loadString('assets/data/song_import_drafts.json');
+    final draftRecords = jsonDecode(draftRaw) as List<dynamic>;
+    final combinedRecords = <dynamic>[...records, ...draftRecords];
+    final songs = combinedRecords.map((item) {
       final song = Map<String, dynamic>.from(item as Map);
       return <String, Object?>{
         'song_number': song['song_number'],
