@@ -130,6 +130,21 @@ class _SongIndexPageState extends State<SongIndexPage> {
             ),
           ),
           const SizedBox(height: 10),
+          if (_allSongs.any((song) => song.title.contains('OCR मसौदा')))
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: colors.tertiaryContainer,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                '${_allSongs.where((song) => song.title.contains('OCR मसौदा')).length} गीत OCR मसौदे के रूप में जोड़े गए हैं। कृपया प्रत्येक गीत को मूल PDF से मिलाकर जाँचें; ये अभी सत्यापित नहीं हैं।',
+                style: TextStyle(color: colors.onTertiaryContainer, fontSize: 12, fontWeight: FontWeight.w600),
+              ),
+            ),
+          if (_allSongs.any((song) => song.title.contains('OCR मसौदा')))
+            const SizedBox(height: 8),
           Row(children: [
             const Text('Find Song', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
             const SizedBox(width: 6),
@@ -229,8 +244,7 @@ class _SongReaderPageState extends State<SongReaderPage> {
     body: Padding(
       padding: const EdgeInsets.fromLTRB(6, 10, 6, 12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(_currentSong.title, textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontSize: _fontSize + 5, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 18),
+        const SizedBox(height: 8),
         Expanded(child: GestureDetector(
           onScaleStart: _scaleStart,
           onScaleUpdate: _scaleUpdate,
@@ -251,42 +265,159 @@ class _SongLyrics extends StatelessWidget {
   const _SongLyrics({required this.song, required this.fontSize});
   final Song song;
   final double fontSize;
-  @override Widget build(BuildContext context) {
-    final blocks = song.lyrics.trim().split(RegExp(r'\n\s*\n')).where((b) => b.trim().isNotEmpty).toList();
-    final is258 = song.songNumber == 258;
-    final style = TextStyle(fontSize: fontSize, height: 1.22);
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      for (var index = 0; index < blocks.length; index++) ...[
-        if (index > 0) const SizedBox(height: 13),
-        if (is258 && index < 2)
-          SelectableText(blocks[index].trim(), textAlign: TextAlign.center, style: style.copyWith(fontSize: fontSize - 1.5, fontWeight: FontWeight.w600))
-        else
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+
+  @override
+  Widget build(BuildContext context) {
+    final blocks = song.lyrics
+        .trim()
+        .split(RegExp(r'\n\s*\n'))
+        .where((block) => block.trim().isNotEmpty)
+        .toList(growable: false);
+    final lyricStyle = TextStyle(fontSize: fontSize, height: 1.30);
+    final stanzaStyle = lyricStyle.copyWith(fontWeight: FontWeight.normal);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (song.pageHeading.isNotEmpty) ...[
+          Center(child: Text(song.pageHeading, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold))),
+          const SizedBox(height: 3),
+          const Center(child: Text('भजन संहिता - आराधना', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold))),
+          const SizedBox(height: 7),
+        ] else ...[
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'भजन संहिता - आराधना',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Container(
+                height: 1,
+                color: Theme.of(context).dividerColor,
+              ),
+            ],
+          ),
+        ],
+        if (song.tuneReference.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Text(
+                '${song.songNumber}',
+                style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
+              ),
+              const Spacer(),
+              Text(song.tuneReference, style: const TextStyle(fontSize: 12)),
+            ],
+          ),
+        ],
+        if (song.scripture.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Center(
+            child: Text(
+              '(${song.scripture})',
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            ),
+          ),
+          const SizedBox(height: 15),
+        ],
+        for (var index = 0; index < blocks.length; index++) ...[
+          if (index > 0) SizedBox(height: index == 1 ? 19 : 15),
+          _SongTextBlock(
+            text: blocks[index].trim(),
+            style: stanzaStyle,
+            numberStyle: stanzaStyle,
+          ),
+        ],
+        const SizedBox(height: 20),
+      ],
+    );
+  }
+}
+
+class _SongTextBlock extends StatelessWidget {
+  const _SongTextBlock({
+    required this.text,
+    required this.style,
+    required this.numberStyle,
+  });
+  final String text;
+  final TextStyle style;
+  final TextStyle numberStyle;
+
+  @override
+  Widget build(BuildContext context) {
+    final lines = text.split('\n');
+    final stanzaMatch = RegExp(r'^(\d+)\.\s*').firstMatch(lines.first);
+    final stanzaNumber = stanzaMatch?.group(1);
+    if (stanzaMatch != null) {
+      lines[0] = lines[0].substring(stanzaMatch.end);
+    }
+
+    final marker = RegExp(r'\s+\[दायाँ: (.*?)\]$');
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 3),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 31,
+            child: stanzaNumber == null
+                ? const SizedBox.shrink()
+                : Text('$stanzaNumber.', style: numberStyle),
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SizedBox(
-                  width: 34,
-                  child: Text(
-                    '${is258 ? index - 1 : index + 1}.',
-                    textAlign: TextAlign.left,
-                    style: style,
-                  ),
-                ),
-                Expanded(
-                  child: SelectableText(
-                    blocks[index].trim(),
-                    textAlign: TextAlign.left,
-                    style: style,
-                  ),
-                ),
+                for (final line in lines)
+                  Builder(builder: (context) {
+                    final match = marker.firstMatch(line);
+                    final mainText = match == null
+                        ? line
+                        : line.substring(0, match.start).trimRight();
+                    final rightText = match?.group(1);
+                    if (rightText == null) {
+                      return SelectableText(
+                        mainText,
+                        textAlign: TextAlign.left,
+                        style: style,
+                      );
+                    }
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: SelectableText(
+                            mainText,
+                            textAlign: TextAlign.left,
+                            style: style,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 150),
+                          child: SelectableText(
+                            rightText,
+                            textAlign: TextAlign.right,
+                            style: style.copyWith(fontSize: (style.fontSize ?? 14) * 0.88),
+                          ),
+                        ),
+                      ],
+                    );
+                  }),
               ],
             ),
           ),
-      ],
-      const SizedBox(height: 20),
-    ]);
+        ],
+      ),
+    );
   }
 }
 

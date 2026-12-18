@@ -27,6 +27,7 @@ flutter:
   assets:
     - assets/images/app_icon.png
     - assets/data/songs.json
+    - assets/data/song_import_drafts.json
 
 flutter_launcher_icons:
   android: true
