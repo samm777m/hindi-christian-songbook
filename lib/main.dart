@@ -188,11 +188,12 @@ class SongReaderPage extends StatefulWidget {
   @override State<SongReaderPage> createState() => _SongReaderPageState();
 }
 class _SongReaderPageState extends State<SongReaderPage> {
-  late int _currentIndex;
+  late Song _displayedSong;
+  bool _navigationBusy = false;
   double _fontSize = 14;
   double _scaleStartFontSize = 14;
   bool _keepAwake = false;
-  @override void initState() { super.initState(); _currentIndex = widget.currentIndex; _loadFontSize(); }
+  @override void initState() { super.initState(); _displayedSong = widget.song; _loadFontSize(); }
   static const String _fontSizePreferenceKey = 'song_font_size';
   Future<void> _loadFontSize() async {
     final prefs = await SharedPreferences.getInstance();
@@ -208,8 +209,28 @@ class _SongReaderPageState extends State<SongReaderPage> {
     setState(() => _fontSize = (_fontSize + delta).clamp(12.0, 32.0));
     _saveFontSize();
   }
-  void _moveSong(int delta) { final next = _currentIndex + delta; if (next < 0 || next >= widget.songs.length) return; setState(() => _currentIndex = next); }
-  Song get _currentSong => widget.songs[_currentIndex];
+  Future<void> _moveSong(int delta) async {
+    if (_navigationBusy) return;
+    final requestedNumber = _displayedSong.songNumber + delta;
+    if (requestedNumber < 1) return;
+    setState(() => _navigationBusy = true);
+    try {
+      // Navigation is by the printed song number, never by SQLite row/list position.
+      // A missing number is reported instead of silently jumping to another song.
+      final nextSong = await SongDatabase.instance.songByNumber(requestedNumber);
+      if (!mounted) return;
+      if (nextSong == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('गीत नंबर $requestedNumber उपलब्ध नहीं है।')),
+        );
+        return;
+      }
+      setState(() => _displayedSong = nextSong);
+    } finally {
+      if (mounted) setState(() => _navigationBusy = false);
+    }
+  }
+  Song get _currentSong => _displayedSong;
   void _scaleStart(ScaleStartDetails details) { _scaleStartFontSize = _fontSize; }
   void _scaleUpdate(ScaleUpdateDetails details) {
     if (details.pointerCount >= 2) setState(() => _fontSize = (_scaleStartFontSize * details.scale).clamp(12.0, 32.0));
@@ -240,9 +261,9 @@ class _SongReaderPageState extends State<SongReaderPage> {
       ]),
     ),
     bottomNavigationBar: SafeArea(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8), child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-      FilledButton.icon(onPressed: _currentIndex > 0 ? () => _moveSong(-1) : null, icon: const Icon(Icons.chevron_left), label: const Text('पिछला गीत')),
-      Text('${_currentIndex + 1} / ${widget.songs.length}'),
-      FilledButton.icon(onPressed: _currentIndex < widget.songs.length - 1 ? () => _moveSong(1) : null, icon: const Icon(Icons.chevron_right), label: const Text('अगला गीत')),
+      FilledButton.icon(onPressed: _navigationBusy || _currentSong.songNumber <= 1 ? null : () => _moveSong(-1), icon: const Icon(Icons.chevron_left), label: const Text('पिछला गीत')),
+      Text('गीत नंबर ${_currentSong.songNumber}'),
+      FilledButton.icon(onPressed: _navigationBusy ? null : () => _moveSong(1), icon: const Icon(Icons.chevron_right), label: const Text('अगला गीत')),
     ]))),
   );
 }
