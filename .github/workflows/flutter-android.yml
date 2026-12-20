@@ -21,7 +21,23 @@ jobs:
       - name: Generate platform scaffolding
         run: flutter create --platforms=android,ios .
       - name: Set Android compile SDK
-        run: sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 36/' android/app/build.gradle.kts
+        run: |
+          sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 36/' android/app/build.gradle.kts
+          cat >> android/build.gradle.kts <<'GRADLE'
+          subprojects {
+              afterEvaluate {
+                  val androidExtension = extensions.findByName("android")
+                  if (androidExtension != null) {
+                      val compileSdkSetter = androidExtension.javaClass.methods.firstOrNull {
+                          it.name == "setCompileSdkVersion" &&
+                              it.parameterTypes.size == 1 &&
+                              it.parameterTypes[0] == Int::class.javaPrimitiveType
+                      }
+                      compileSdkSetter?.invoke(androidExtension, 36)
+                  }
+              }
+          }
+          GRADLE
       - name: Set app display name
         run: |
           sed -i 's/android:label="[^"]*"/android:label="Song of Zion"/' android/app/src/main/AndroidManifest.xml
