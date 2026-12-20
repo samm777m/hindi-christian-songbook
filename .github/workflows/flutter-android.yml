@@ -2,7 +2,7 @@ name: Flutter Android CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/master-pdf-page-reader]
   pull_request:
     branches: [main, stable/approved-build-31]
   workflow_dispatch:
