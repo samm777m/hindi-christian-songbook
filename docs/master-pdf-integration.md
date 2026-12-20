@@ -23,3 +23,12 @@ The 50.7 MB master PDF is not yet committed as a bundled Android asset in this b
 ## Safety
 
 This branch is based on `stable/approved-build-31`. Do not merge it into the approved branch until the PDF asset, all page mappings, title/search index, and APK have been checked.
+
+## Initial page-number mapping pass (2026-12-20)
+
+An OCR-assisted header pass was run against the rendered source pages. The initial working map is stored at `assets/data/master_pdf_page_map.json`:
+- PDF pages 1–12: printed song numbers 1–12.
+- PDF page 258: printed song number 258.
+- PDF page 524: printed song number 853.
+
+These entries are explicitly marked `HEADER_OCR_MATCH_PENDING_MANUAL_REVIEW`. OCR is a locator aid only, not final verification. Continue processing all 524 pages and manually review ambiguous/mismatched headers before promoting the map into the production SQLite catalogue.
