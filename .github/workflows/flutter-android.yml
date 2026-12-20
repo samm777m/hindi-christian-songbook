@@ -29,11 +29,11 @@ jobs:
                   val androidExtension = extensions.findByName("android")
                       ?: error("Android library extension was not created")
                   val compileSdkSetter = androidExtension.javaClass.methods.firstOrNull {
-                      it.name in listOf("setCompileSdkVersion", "setCompileSdk") &&
+                      it.name in listOf("compileSdkVersion", "setCompileSdkVersion", "setCompileSdk") &&
                           it.parameterTypes.size == 1 &&
                           (it.parameterTypes[0] == Int::class.javaPrimitiveType ||
                            it.parameterTypes[0] == Int::class.java)
-                  } ?: error("Could not find Android compile SDK setter for ${project.name}")
+                  } ?: error("Could not find Android compile SDK method for ${project.name}")
                   compileSdkSetter.invoke(androidExtension, 36)
               }
           }
