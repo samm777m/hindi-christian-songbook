@@ -25,16 +25,16 @@ jobs:
           sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 36/' android/app/build.gradle.kts
           cat >> android/build.gradle.kts <<'GRADLE'
           subprojects {
-              afterEvaluate {
+              plugins.withId("com.android.library") {
                   val androidExtension = extensions.findByName("android")
-                  if (androidExtension != null) {
-                      val compileSdkSetter = androidExtension.javaClass.methods.firstOrNull {
-                          it.name == "setCompileSdkVersion" &&
-                              it.parameterTypes.size == 1 &&
-                              it.parameterTypes[0] == Int::class.javaPrimitiveType
-                      }
-                      compileSdkSetter?.invoke(androidExtension, 36)
-                  }
+                      ?: error("Android library extension was not created")
+                  val compileSdkSetter = androidExtension.javaClass.methods.firstOrNull {
+                      it.name in listOf("setCompileSdkVersion", "setCompileSdk") &&
+                          it.parameterTypes.size == 1 &&
+                          (it.parameterTypes[0] == Int::class.javaPrimitiveType ||
+                           it.parameterTypes[0] == Int::class.java)
+                  } ?: error("Could not find Android compile SDK setter for ${project.name}")
+                  compileSdkSetter.invoke(androidExtension, 36)
               }
           }
           GRADLE
