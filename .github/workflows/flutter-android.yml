@@ -48,17 +48,15 @@ jobs:
         run: flutter pub get
       - name: Set file_picker compile SDK
         run: |
-          FILE_PICKER_GRADLE=$(find "$HOME/.pub-cache/hosted/pub.dev" -path '*/file_picker-*/android/build.gradle' -o -path '*/file_picker-*/android/build.gradle.kts' | head -n 1)
+          FILE_PICKER_GRADLE=$(find "$HOME/.pub-cache/hosted/pub.dev" -path '*/file_picker-*/android/build.gradle' -o -path '*/file_picker-*/android/build.gradle.kts' | grep -v '/example/' | head -n 1)
           if [ -z "$FILE_PICKER_GRADLE" ]; then
-            echo "file_picker Android Gradle file not found"
+            echo "file_picker plugin Android Gradle file not found"
             exit 1
           fi
-          echo "Patching $FILE_PICKER_GRADLE"
-          cat "$FILE_PICKER_GRADLE"
-          # Support both Groovy (compileSdk 34) and Kotlin DSL (compileSdk = 34).
-          sed -i -E 's/(compileSdkVersion|compileSdk)[[:space:]]+[0-9]+/\\1 36/g; s/(compileSdkVersion|compileSdk)[[:space:]]*=[[:space:]]*[0-9]+/\\1 = 36/g' "$FILE_PICKER_GRADLE"
+          echo "Patching plugin file: $FILE_PICKER_GRADLE"
+          sed -i -E 's/compileSdkVersion[[:space:]]+[0-9]+/compileSdkVersion 36/g; s/compileSdk[[:space:]]+[0-9]+/compileSdk 36/g; s/compileSdkVersion[[:space:]]*=[[:space:]]*[0-9]+/compileSdkVersion = 36/g; s/compileSdk[[:space:]]*=[[:space:]]*[0-9]+/compileSdk = 36/g' "$FILE_PICKER_GRADLE"
           grep -nE 'compileSdk' "$FILE_PICKER_GRADLE"
-          grep -Eq 'compileSdk(Version)?[[:space:]]+(36|= 36)' "$FILE_PICKER_GRADLE" || { echo "file_picker compile SDK was not updated to 36"; exit 1; }
+          grep -Eq 'compileSdk(Version)?[[:space:]]+(36|=[[:space:]]*36)' "$FILE_PICKER_GRADLE" || { echo "file_picker compile SDK was not updated to 36"; exit 1; }
       - name: Generate launcher icons
         run: dart run flutter_launcher_icons
       - name: Analyze Dart code
