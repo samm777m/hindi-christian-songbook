@@ -267,15 +267,7 @@ class _SongReaderPageState extends State<SongReaderPage> {
         Text(_currentSong.title, textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontSize: _fontSize + 5, fontWeight: FontWeight.bold)),
         const SizedBox(height: 18),
         Expanded(child: _pdfController != null && _currentSong.pdfPage != null
-          ? PdfViewPinch(
-              controller: _pdfController!,
-              builders: PdfViewPinchBuilders<DefaultBuilderOptions>(
-                options: const DefaultBuilderOptions(),
-                documentLoaderBuilder: (_) => const Center(child: CircularProgressIndicator()),
-                pageLoaderBuilder: (_) => const Center(child: CircularProgressIndicator()),
-                errorBuilder: (_, error) => Center(child: Text('PDF page could not be displayed: $error')),
-              ),
-            )
+          ? PdfViewPinch(controller: _pdfController!)
           : GestureDetector(
               onScaleStart: _scaleStart,
               onScaleUpdate: _scaleUpdate,
