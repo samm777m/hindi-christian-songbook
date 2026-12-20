@@ -133,7 +133,8 @@ class SongDatabase {
         title TEXT NOT NULL,
         lyrics TEXT NOT NULL,
         source_file TEXT,
-        search_terms TEXT NOT NULL DEFAULT ''
+        search_terms TEXT NOT NULL DEFAULT '',
+        pdf_page INTEGER
       )
     ''');
     await db.execute(
