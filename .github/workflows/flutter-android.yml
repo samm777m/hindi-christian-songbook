@@ -46,6 +46,17 @@ jobs:
         run: rm -f test/widget_test.dart
       - name: Install dependencies
         run: flutter pub get
+      - name: Set file_picker compile SDK
+        run: |
+          FILE_PICKER_GRADLE=$(find "$HOME/.pub-cache/hosted/pub.dev" -path '*/file_picker-*/android/build.gradle' -o -path '*/file_picker-*/android/build.gradle.kts' | head -n 1)
+          if [ -z "$FILE_PICKER_GRADLE" ]; then
+            echo "file_picker Android Gradle file not found"
+            exit 1
+          fi
+          echo "Patching $FILE_PICKER_GRADLE"
+          cat "$FILE_PICKER_GRADLE"
+          sed -i -E 's/compileSdkVersion[[:space:]]+[0-9]+/compileSdkVersion 36/g; s/compileSdk[[:space:]]*=[[:space:]]*[0-9]+/compileSdk = 36/g' "$FILE_PICKER_GRADLE"
+          grep -nE 'compileSdk' "$FILE_PICKER_GRADLE"
       - name: Generate launcher icons
         run: dart run flutter_launcher_icons
       - name: Analyze Dart code
