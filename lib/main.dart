@@ -232,12 +232,10 @@ class _SongReaderPageState extends State<SongReaderPage> {
     final path = await SongDatabase.instance.getMasterPdfPath();
     if (!mounted || path == null || !File(path).existsSync()) return;
     _masterPdfPath = path;
-    if (_currentSong.pdfPage != null) {
-      _pdfController = PdfControllerPinch(
-        document: PdfDocument.openFile(path),
-        initialPage: _currentSong.pdfPage!,
-      );
-    }
+    _pdfController = PdfControllerPinch(
+      document: PdfDocument.openFile(path),
+      initialPage: _currentSong.pdfPage ?? 1,
+    );
     if (mounted) setState(() {});
   }
   void _moveSong(int delta) {
