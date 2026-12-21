@@ -5,7 +5,7 @@
     {
       "pdf_page": 1,
       "song_number": 1,
-      "title": "आदि और अन्त तू ही है, अल्फा और ओमेगा तू ही है",
+      "title": "यहोवा प्रभु मेरे, भूमि आकाश में",
       "status": "PAGE_ORDER_FROM_524_RECORD_CATALOGUE"
     },
     {
@@ -17,31 +17,31 @@
     {
       "pdf_page": 3,
       "song_number": 3,
-      "title": "है यहोवा, हे बल मेरे, सदा है सच्चे मार्ग तेरे;",
+      "title": "हे यहोवा, हे बल मेरे, सदा है सच्चे मार्ग तेरे;",
       "status": "PAGE_ORDER_FROM_524_RECORD_CATALOGUE"
     },
     {
       "pdf_page": 4,
       "song_number": 4,
-      "title": "यहोवा मेरा चरबाहा है, 2",
+      "title": "यहोवा मेरा चरवाहा है",
       "status": "PAGE_ORDER_FROM_524_RECORD_CATALOGUE"
     },
     {
       "pdf_page": 5,
       "song_number": 5,
-      "title": "तू ही यहोवा मेरा चरवाहा, 2",
+      "title": "तू ही यहोवा मेरा चरवाहा",
       "status": "PAGE_ORDER_FROM_524_RECORD_CATALOGUE"
     },
     {
       "pdf_page": 6,
       "song_number": 6,
-      "title": "यहोवा चरबाहा मेरा, कोई घटी मुझे नहीं हैं;",
+      "title": "यहोवा चरवाहा मेरा",
       "status": "PAGE_ORDER_FROM_524_RECORD_CATALOGUE"
     },
     {
       "pdf_page": 7,
       "song_number": 7,
-      "title": "यीशु मेरा चरवाहा मैं उसका गुण गाता हूँ,",
+      "title": "यीशु मेरा चरवाहा मैं उसका गुण गाता हूँ",
       "status": "PAGE_ORDER_FROM_524_RECORD_CATALOGUE"
     },
     {
@@ -3146,5 +3146,6 @@
       "title": "मेरे दिल में नया काम कर प्रभु । (5)",
       "status": "PAGE_ORDER_FROM_524_RECORD_CATALOGUE"
     }
-  ]
+  ],
+  "verification_note": "Page order is the ascending 524-record song-number sequence. Spot checks: PDF page 1=printed song 1; page 2=2; page 258=258; page 524=853. OCR-derived catalogue text remains unverified; the imported master PDF page is the visual source of truth."
 }
