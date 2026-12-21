@@ -156,23 +156,29 @@ class SongDatabase {
   }
 
   Future<void> _importBundledSongs(Database db) async {
-    final raw = await rootBundle.loadString('assets/data/songs.json');
-    final records = jsonDecode(raw) as List<dynamic>;
+    final bundledFiles = <String>[
+      'assets/data/songs.json',
+      'assets/data/songs_additional_521.json',
+    ];
     final batch = db.batch();
-    for (final item in records) {
-      final song = Map<String, dynamic>.from(item as Map);
-      batch.insert(
-        'songs',
-        {
-          'song_number': song['song_number'],
-          'title': song['title'],
-          'lyrics': song['lyrics'],
-          'source_file': song['source_file'],
-          'search_terms': (song['search_terms'] as String?) ?? '',
-          'pdf_page': song['pdf_page'],
-        },
-        conflictAlgorithm: ConflictAlgorithm.ignore,
-      );
+    for (final assetPath in bundledFiles) {
+      final raw = await rootBundle.loadString(assetPath);
+      final records = jsonDecode(raw) as List<dynamic>;
+      for (final item in records) {
+        final song = Map<String, dynamic>.from(item as Map);
+        batch.insert(
+          'songs',
+          {
+            'song_number': song['song_number'],
+            'title': song['title'],
+            'lyrics': song['lyrics'],
+            'source_file': song['source_file'],
+            'search_terms': (song['search_terms'] as String?) ?? '',
+            'pdf_page': song['pdf_page'],
+          },
+          conflictAlgorithm: ConflictAlgorithm.ignore,
+        );
+      }
     }
     await batch.commit(noResult: true);
   }
