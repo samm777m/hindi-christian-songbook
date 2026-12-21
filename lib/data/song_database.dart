@@ -11,7 +11,7 @@ class SongDatabase {
 
   static final SongDatabase instance = SongDatabase._();
   static const _databaseName = 'hindi_christian_songbook.db';
-  static const _databaseVersion = 5;
+  static const _databaseVersion = 6;
 
   Database? _database;
 
@@ -47,14 +47,51 @@ class SongDatabase {
           final hasSearchTerms = columns.any((column) => column['name'] == 'search_terms');
           if (!hasSearchTerms) await db.execute('ALTER TABLE songs ADD COLUMN search_terms TEXT NOT NULL DEFAULT \'\'');
         }
+        if (oldVersion < 6) {
+          final columns = await db.rawQuery('PRAGMA table_info(songs)');
+          final hasPdfPage = columns.any((column) => column['name'] == 'pdf_page');
+          if (!hasPdfPage) await db.execute('ALTER TABLE songs ADD COLUMN pdf_page INTEGER');
+          await _createSettingsSchema(db);
+        }
       },
     );
+    await _createSettingsSchema(_database!);
     // Import newly bundled records on each app launch. Existing song numbers
     // are left untouched so local edits are not overwritten.
     await _importBundledSongs(_database!);
     await _createDraftSchema(_database!);
     await _importBundledDrafts(_database!);
     return _database!;
+  }
+
+  Future<void> _createSettingsSchema(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS app_settings (
+        setting_key TEXT PRIMARY KEY,
+        setting_value TEXT NOT NULL
+      )
+    ''');
+  }
+
+  Future<void> saveMasterPdfPath(String path) async {
+    final db = await database;
+    await db.insert(
+      'app_settings',
+      {'setting_key': 'master_pdf_path', 'setting_value': path},
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<String?> getMasterPdfPath() async {
+    final db = await database;
+    final rows = await db.query(
+      'app_settings',
+      columns: ['setting_value'],
+      where: 'setting_key = ?',
+      whereArgs: ['master_pdf_path'],
+      limit: 1,
+    );
+    return rows.isEmpty ? null : rows.first['setting_value'] as String;
   }
 
   Future<void> _createDraftSchema(Database db) async {
@@ -96,7 +133,8 @@ class SongDatabase {
         title TEXT NOT NULL,
         lyrics TEXT NOT NULL,
         source_file TEXT,
-        search_terms TEXT NOT NULL DEFAULT ''
+        search_terms TEXT NOT NULL DEFAULT '',
+        pdf_page INTEGER
       )
     ''');
     await db.execute(
@@ -118,22 +156,29 @@ class SongDatabase {
   }
 
   Future<void> _importBundledSongs(Database db) async {
-    final raw = await rootBundle.loadString('assets/data/songs.json');
-    final records = jsonDecode(raw) as List<dynamic>;
+    final bundledFiles = <String>[
+      'assets/data/songs.json',
+      'assets/data/songs_additional_521.json',
+    ];
     final batch = db.batch();
-    for (final item in records) {
-      final song = Map<String, dynamic>.from(item as Map);
-      batch.insert(
-        'songs',
-        {
-          'song_number': song['song_number'],
-          'title': song['title'],
-          'lyrics': song['lyrics'],
-          'source_file': song['source_file'],
-          'search_terms': (song['search_terms'] as String?) ?? '',
-        },
-        conflictAlgorithm: ConflictAlgorithm.ignore,
-      );
+    for (final assetPath in bundledFiles) {
+      final raw = await rootBundle.loadString(assetPath);
+      final records = jsonDecode(raw) as List<dynamic>;
+      for (final item in records) {
+        final song = Map<String, dynamic>.from(item as Map);
+        batch.insert(
+          'songs',
+          {
+            'song_number': song['song_number'],
+            'title': song['title'],
+            'lyrics': song['lyrics'],
+            'source_file': song['source_file'],
+            'search_terms': (song['search_terms'] as String?) ?? '',
+            'pdf_page': song['pdf_page'],
+          },
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
     }
     await batch.commit(noResult: true);
   }

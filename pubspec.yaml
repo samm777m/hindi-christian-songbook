@@ -14,6 +14,9 @@ dependencies:
   path: ^1.9.1
   speech_to_text: ^7.0.0
   wakelock_plus: ^1.2.8
+  file_picker: ^8.1.7
+  path_provider: ^2.1.5
+  pdfx: ^2.8.0
 
 dev_dependencies:
   flutter_test:
@@ -26,6 +29,8 @@ flutter:
   assets:
     - assets/images/app_icon.jpg
     - assets/data/songs.json
+    - assets/data/songs_additional_521.json
+    - assets/data/master_pdf_page_map_524.json
     - assets/data/song_drafts.json
 
 flutter_launcher_icons:

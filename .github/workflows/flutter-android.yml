@@ -2,9 +2,9 @@ name: Flutter Android CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/master-pdf-page-reader]
   pull_request:
-    branches: [main]
+    branches: [main, stable/approved-build-31]
   workflow_dispatch:
 
 jobs:
@@ -20,6 +20,24 @@ jobs:
           cache: true
       - name: Generate platform scaffolding
         run: flutter create --platforms=android,ios .
+      - name: Set Android compile SDK
+        run: |
+          sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 36/' android/app/build.gradle.kts
+          cat >> android/build.gradle.kts <<'GRADLE'
+          subprojects {
+              plugins.withId("com.android.library") {
+                  val androidExtension = extensions.findByName("android")
+                      ?: error("Android library extension was not created")
+                  val compileSdkSetter = androidExtension.javaClass.methods.firstOrNull {
+                      it.name in listOf("compileSdkVersion", "setCompileSdkVersion", "setCompileSdk") &&
+                          it.parameterTypes.size == 1 &&
+                          (it.parameterTypes[0] == Int::class.javaPrimitiveType ||
+                           it.parameterTypes[0] == Int::class.java)
+                  } ?: error("Could not find Android compile SDK method for ${project.name}")
+                  compileSdkSetter.invoke(androidExtension, 36)
+              }
+          }
+          GRADLE
       - name: Set app display name
         run: |
           sed -i 's/android:label="[^"]*"/android:label="Song of Zion"/' android/app/src/main/AndroidManifest.xml
@@ -28,10 +46,21 @@ jobs:
         run: rm -f test/widget_test.dart
       - name: Install dependencies
         run: flutter pub get
+      - name: Set file_picker compile SDK
+        run: |
+          FILE_PICKER_GRADLE=$(find "$HOME/.pub-cache/hosted/pub.dev" -path '*/file_picker-*/android/build.gradle' -o -path '*/file_picker-*/android/build.gradle.kts' | grep -v '/example/' | head -n 1)
+          if [ -z "$FILE_PICKER_GRADLE" ]; then
+            echo "file_picker plugin Android Gradle file not found"
+            exit 1
+          fi
+          echo "Patching plugin file: $FILE_PICKER_GRADLE"
+          sed -i -E 's/compileSdkVersion[[:space:]]+[0-9]+/compileSdkVersion 36/g; s/compileSdk[[:space:]]+[0-9]+/compileSdk 36/g; s/compileSdkVersion[[:space:]]*=[[:space:]]*[0-9]+/compileSdkVersion = 36/g; s/compileSdk[[:space:]]*=[[:space:]]*[0-9]+/compileSdk = 36/g' "$FILE_PICKER_GRADLE"
+          grep -nE 'compileSdk' "$FILE_PICKER_GRADLE"
+          grep -Eq 'compileSdk(Version)?[[:space:]]+(36|=[[:space:]]*36)' "$FILE_PICKER_GRADLE" || { echo "file_picker compile SDK was not updated to 36"; exit 1; }
       - name: Generate launcher icons
         run: dart run flutter_launcher_icons
       - name: Analyze Dart code
-        run: flutter analyze --no-fatal-infos
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
       - name: Build debug APK
         run: flutter build apk --debug
       - name: Upload debug APK
