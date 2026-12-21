@@ -221,7 +221,7 @@ class _SongReaderPageState extends State<SongReaderPage> {
   double _fontSize = 16;
   double _scaleStartFontSize = 16;
   bool _keepAwake = false;
-  PdfControllerPinch? _pdfController;
+  PdfController? _pdfController;
   String? _masterPdfPath;
   @override void initState() {
     super.initState();
@@ -232,7 +232,7 @@ class _SongReaderPageState extends State<SongReaderPage> {
     final path = await SongDatabase.instance.getMasterPdfPath();
     if (!mounted || path == null || !File(path).existsSync()) return;
     _masterPdfPath = path;
-    _pdfController = PdfControllerPinch(
+    _pdfController = PdfController(
       document: PdfDocument.openFile(path),
       initialPage: _currentSong.pdfPage ?? 1,
     );
@@ -266,7 +266,13 @@ class _SongReaderPageState extends State<SongReaderPage> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Expanded(
           child: _pdfController != null && _currentSong.pdfPage != null
-              ? PdfViewPinch(controller: _pdfController!)
+              ? PdfView(
+                  key: ValueKey(_currentSong.pdfPage),
+                  controller: _pdfController!,
+                  scrollDirection: Axis.horizontal,
+                  pageSnapping: true,
+                  physics: const PageScrollPhysics(),
+                )
               : Center(
                   child: Padding(
                     padding: const EdgeInsets.all(24),
@@ -307,18 +313,28 @@ class _SongReaderPageState extends State<SongReaderPage> {
               child: FilledButton.icon(
                 onPressed: _currentIndex > 0 ? () => _moveSong(-1) : null,
                 icon: const Icon(Icons.chevron_left),
-                label: const FittedBox(fit: BoxFit.scaleDown, child: Text('पिछला गीत')),
+                label: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(_currentIndex > 0
+                      ? 'पिछला गीत ${widget.songs[_currentIndex - 1].songNumber}'
+                      : 'पिछला गीत'),
+                ),
               ),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: Text('${_currentIndex + 1} / ${widget.songs.length}'),
+              child: Text('गीत ${_currentSong.songNumber}'),
             ),
             Expanded(
               child: FilledButton.icon(
                 onPressed: _currentIndex < widget.songs.length - 1 ? () => _moveSong(1) : null,
                 icon: const Icon(Icons.chevron_right),
-                label: const FittedBox(fit: BoxFit.scaleDown, child: Text('अगला गीत')),
+                label: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(_currentIndex < widget.songs.length - 1
+                      ? 'अगला गीत ${widget.songs[_currentIndex + 1].songNumber}'
+                      : 'अगला गीत'),
+                ),
               ),
             ),
           ],
