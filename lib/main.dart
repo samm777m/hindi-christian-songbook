@@ -264,22 +264,67 @@ class _SongReaderPageState extends State<SongReaderPage> {
     body: Padding(
       padding: const EdgeInsets.fromLTRB(6, 10, 6, 12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(_currentSong.title, textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontSize: _fontSize + 5, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 18),
-        Expanded(child: _pdfController != null && _currentSong.pdfPage != null
-          ? PdfViewPinch(controller: _pdfController!)
-          : GestureDetector(
-              onScaleStart: _scaleStart,
-              onScaleUpdate: _scaleUpdate,
-              child: SingleChildScrollView(child: _SongLyrics(song: _currentSong, fontSize: _fontSize)),
-            )),
+        Expanded(
+          child: _pdfController != null && _currentSong.pdfPage != null
+              ? PdfViewPinch(controller: _pdfController!)
+              : Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.picture_as_pdf_outlined, size: 52),
+                        const SizedBox(height: 12),
+                        const Text(
+                          'मूल गीत पृष्ठ देखने के लिए मास्टर PDF आयात करें।',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+                        ),
+                        const SizedBox(height: 8),
+                        const Text(
+                          'सूची पृष्ठ पर PDF आइकन दबाएँ और Song of Zion की 524-पृष्ठ वाली मूल PDF चुनें। OCR पाठ को मूल गीत के रूप में नहीं दिखाया जाएगा।',
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 16),
+                        OutlinedButton.icon(
+                          onPressed: () => Navigator.of(context).pop(),
+                          icon: const Icon(Icons.arrow_back),
+                          label: const Text('सूची पर वापस जाएँ'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+        ),
       ]),
     ),
-    bottomNavigationBar: SafeArea(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8), child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-      FilledButton.icon(onPressed: _currentIndex > 0 ? () => _moveSong(-1) : null, icon: const Icon(Icons.chevron_left), label: const Text('पिछला गीत')),
-      Text('${_currentIndex + 1} / ${widget.songs.length}'),
-      FilledButton.icon(onPressed: _currentIndex < widget.songs.length - 1 ? () => _moveSong(1) : null, icon: const Icon(Icons.chevron_right), label: const Text('अगला गीत')),
-    ]))),
+    bottomNavigationBar: SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        child: Row(
+          children: [
+            Expanded(
+              child: FilledButton.icon(
+                onPressed: _currentIndex > 0 ? () => _moveSong(-1) : null,
+                icon: const Icon(Icons.chevron_left),
+                label: const FittedBox(fit: BoxFit.scaleDown, child: Text('पिछला गीत')),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Text('${_currentIndex + 1} / ${widget.songs.length}'),
+            ),
+            Expanded(
+              child: FilledButton.icon(
+                onPressed: _currentIndex < widget.songs.length - 1 ? () => _moveSong(1) : null,
+                icon: const Icon(Icons.chevron_right),
+                label: const FittedBox(fit: BoxFit.scaleDown, child: Text('अगला गीत')),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
   );
 }
 
