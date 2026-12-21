@@ -176,7 +176,7 @@ class SongDatabase {
             'search_terms': (song['search_terms'] as String?) ?? '',
             'pdf_page': song['pdf_page'],
           },
-          conflictAlgorithm: ConflictAlgorithm.ignore,
+          conflictAlgorithm: ConflictAlgorithm.replace,
         );
       }
     }
