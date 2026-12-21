@@ -29,6 +29,8 @@ flutter:
   assets:
     - assets/images/app_icon.jpg
     - assets/data/songs.json
+    - assets/data/songs_additional_521.json
+    - assets/data/master_pdf_page_map_524.json
     - assets/data/song_drafts.json
 
 flutter_launcher_icons:
