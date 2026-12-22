@@ -5,6 +5,7 @@ import 'package:speech_to_text/speech_to_text.dart' as stt;
 import 'data/song_database.dart';
 import 'models/song.dart';
 
+// Persist favourite song numbers locally so bookmarks work offline.
 const String _bookmarkedSongNumbersKey = 'bookmarked_song_numbers';
 
 void main() { WidgetsFlutterBinding.ensureInitialized(); runApp(const SongbookApp()); }
