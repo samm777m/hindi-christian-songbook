@@ -5,6 +5,9 @@ import 'package:speech_to_text/speech_to_text.dart' as stt;
 import 'data/song_database.dart';
 import 'models/song.dart';
 
+// Persist favourite song numbers locally so bookmarks work offline.
+const String _bookmarkedSongNumbersKey = 'bookmarked_song_numbers';
+
 void main() { WidgetsFlutterBinding.ensureInitialized(); runApp(const SongbookApp()); }
 
 class SongbookApp extends StatefulWidget {
@@ -40,9 +43,33 @@ class _SongIndexPageState extends State<SongIndexPage> {
   bool _descending = false;
   List<Song> _allSongs = <Song>[];
   List<Song> _visibleSongs = <Song>[];
+  Set<int> _bookmarkedSongNumbers = <int>{};
+  bool _showBookmarksOnly = false;
   bool _isLoadingSongs = true;
   String? _loadError;
-  @override void initState() { super.initState(); _search.addListener(_handleSearchChanged); _loadSongs(); _initSpeech(); }
+  @override void initState() { super.initState(); _search.addListener(_handleSearchChanged); _loadSongs(); _loadBookmarks(); _initSpeech(); }
+
+  Future<void> _loadBookmarks() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getStringList(_bookmarkedSongNumbersKey) ?? <String>[];
+    if (!mounted) return;
+    setState(() {
+      _bookmarkedSongNumbers = saved.map(int.tryParse).whereType<int>().toSet();
+      _applyFilter();
+    });
+  }
+
+  Future<void> _toggleBookmark(int songNumber) async {
+    final updated = Set<int>.of(_bookmarkedSongNumbers);
+    if (!updated.add(songNumber)) updated.remove(songNumber);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_bookmarkedSongNumbersKey, updated.map((n) => n.toString()).toList());
+    if (!mounted) return;
+    setState(() {
+      _bookmarkedSongNumbers = updated;
+      _applyFilter();
+    });
+  }
 
   void _handleSearchChanged() {
     if (!mounted) return;
@@ -75,14 +102,17 @@ class _SongIndexPageState extends State<SongIndexPage> {
   void _applyFilter() {
     final term = _search.text.trim().toLowerCase();
     if (term.isEmpty) {
-      _visibleSongs = List<Song>.of(_allSongs);
+      _visibleSongs = _showBookmarksOnly
+          ? _allSongs.where((song) => _bookmarkedSongNumbers.contains(song.songNumber)).toList(growable: false)
+          : List<Song>.of(_allSongs);
       return;
     }
     _visibleSongs = _allSongs.where((song) =>
-      song.songNumber.toString().contains(term) ||
+      (!_showBookmarksOnly || _bookmarkedSongNumbers.contains(song.songNumber)) &&
+      (song.songNumber.toString().contains(term) ||
       song.title.toLowerCase().contains(term) ||
       song.lyrics.toLowerCase().contains(term) ||
-      song.searchTerms.toLowerCase().contains(term)
+      song.searchTerms.toLowerCase().contains(term))
     ).toList(growable: false);
   }
 
@@ -130,13 +160,40 @@ class _SongIndexPageState extends State<SongIndexPage> {
             ),
           ),
           const SizedBox(height: 10),
-          Row(children: [
-            const Text('Find Song', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-            const SizedBox(width: 6),
-            ChoiceChip(label: const Text('By Number', style: TextStyle(fontSize: 12)), selected: _sortBy == 'song_number', onSelected: (_) => _changeSort('song_number')),
-            const SizedBox(width: 6),
-            ChoiceChip(label: const Text('By Title', style: TextStyle(fontSize: 12)), selected: _sortBy == 'title', onSelected: (_) => _changeSort('title')),
-          ]),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                const Padding(
+                  padding: EdgeInsets.only(right: 7),
+                  child: Text('Find Song', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                ),
+                ChoiceChip(
+                  visualDensity: VisualDensity.compact,
+                  label: const Text('By Number', style: TextStyle(fontSize: 12)),
+                  selected: _sortBy == 'song_number',
+                  onSelected: (_) => _changeSort('song_number'),
+                ),
+                const SizedBox(width: 6),
+                ChoiceChip(
+                  visualDensity: VisualDensity.compact,
+                  label: const Text('By Title', style: TextStyle(fontSize: 12)),
+                  selected: _sortBy == 'title',
+                  onSelected: (_) => _changeSort('title'),
+                ),
+                const SizedBox(width: 6),
+                FilterChip(
+                  visualDensity: VisualDensity.compact,
+                  avatar: const Icon(Icons.bookmarks_outlined, size: 16),
+                  label: const Text('Bookmarks', style: TextStyle(fontSize: 12)),
+                  selected: _showBookmarksOnly,
+                  onSelected: (value) => setState(() { _showBookmarksOnly = value; _applyFilter(); }),
+                ),
+              ],
+            ),
+          ),
           const SizedBox(height: 6),
           Expanded(child: _isLoadingSongs
               ? const Center(child: CircularProgressIndicator())
@@ -149,16 +206,43 @@ class _SongIndexPageState extends State<SongIndexPage> {
                           separatorBuilder: (_, __) => const SizedBox(height: 7),
                           itemBuilder: (context, index) {
                             final song = _visibleSongs[index];
-                            return Card(margin: EdgeInsets.zero, child: ListTile(
-                              leading: CircleAvatar(radius: 19, child: Text('${index + 1}', style: const TextStyle(fontSize: 14))),
-                              title: Text(song.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
-                              subtitle: Text('गीत नंबर ${song.songNumber}', style: const TextStyle(fontSize: 12)),
-                              trailing: const Icon(Icons.chevron_right),
-                              onTap: () {
-                                final start = _allSongs.indexWhere((item) => item.songNumber == song.songNumber);
-                                Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SongReaderPage(song: song, songs: _allSongs, currentIndex: start < 0 ? 0 : start)));
-                              },
-                            ));
+                            return Card(
+                              margin: EdgeInsets.zero,
+                              clipBehavior: Clip.antiAlias,
+                              child: ListTile(
+                                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                                minLeadingWidth: 0,
+                                title: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    SizedBox(
+                                      width: 48,
+                                      child: Text('${song.songNumber}.', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: colors.onSurfaceVariant)),
+                                    ),
+                                    Expanded(
+                                      child: Text(
+                                        song.title,
+                                        softWrap: true,
+                                        style: const TextStyle(fontWeight: FontWeight.w400, fontSize: 13.5, height: 1.25),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                trailing: IconButton(
+                                  tooltip: _bookmarkedSongNumbers.contains(song.songNumber) ? 'Remove bookmark' : 'Bookmark song',
+                                  onPressed: () => _toggleBookmark(song.songNumber),
+                                  icon: Icon(
+                                    _bookmarkedSongNumbers.contains(song.songNumber) ? Icons.bookmark : Icons.bookmark_border,
+                                    color: _bookmarkedSongNumbers.contains(song.songNumber) ? colors.primary : colors.onSurfaceVariant,
+                                  ),
+                                ),
+                                onTap: () async {
+                                  final start = _allSongs.indexWhere((item) => item.songNumber == song.songNumber);
+                                  await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SongReaderPage(song: song, songs: _allSongs, currentIndex: start < 0 ? 0 : start)));
+                                  _loadBookmarks();
+                                },
+                              ),
+                            );
                           },
                         )),
 
@@ -189,10 +273,25 @@ class SongReaderPage extends StatefulWidget {
 }
 class _SongReaderPageState extends State<SongReaderPage> {
   late int _currentIndex;
+  bool _isBookmarked = false;
   double _fontSize = 14;
   double _scaleStartFontSize = 14;
   bool _keepAwake = false;
-  @override void initState() { super.initState(); _currentIndex = widget.currentIndex; _loadFontSize(); }
+  @override void initState() { super.initState(); _currentIndex = widget.currentIndex; _loadFontSize(); _loadBookmark(); }
+  Future<void> _loadBookmark() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getStringList(_bookmarkedSongNumbersKey) ?? <String>[];
+    if (!mounted) return;
+    setState(() => _isBookmarked = saved.contains(_currentSong.songNumber.toString()));
+  }
+  Future<void> _toggleBookmark() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = (prefs.getStringList(_bookmarkedSongNumbersKey) ?? <String>[]).toSet();
+    final number = _currentSong.songNumber.toString();
+    if (!saved.add(number)) saved.remove(number);
+    await prefs.setStringList(_bookmarkedSongNumbersKey, saved.toList());
+    if (mounted) setState(() => _isBookmarked = saved.contains(number));
+  }
   static const String _fontSizePreferenceKey = 'song_font_size';
   Future<void> _loadFontSize() async {
     final prefs = await SharedPreferences.getInstance();
@@ -208,7 +307,13 @@ class _SongReaderPageState extends State<SongReaderPage> {
     setState(() => _fontSize = (_fontSize + delta).clamp(12.0, 32.0));
     _saveFontSize();
   }
-  void _moveSong(int delta) { final next = _currentIndex + delta; if (next < 0 || next >= widget.songs.length) return; setState(() => _currentIndex = next); }
+  void _goToSong(int index) {
+    if (index < 0 || index >= widget.songs.length || index == _currentIndex) return;
+    setState(() { _currentIndex = index; _isBookmarked = false; });
+    _loadBookmark();
+  }
+
+  void _moveSong(int delta) => _goToSong(_currentIndex + delta);
   Song get _currentSong => widget.songs[_currentIndex];
   void _scaleStart(ScaleStartDetails details) { _scaleStartFontSize = _fontSize; }
   void _scaleUpdate(ScaleUpdateDetails details) {
@@ -222,6 +327,7 @@ class _SongReaderPageState extends State<SongReaderPage> {
   @override void dispose() { if (_keepAwake) WakelockPlus.disable(); super.dispose(); }
   @override Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text('गीत नंबर ${_currentSong.songNumber}'), actions: [
+      IconButton(tooltip: _isBookmarked ? 'Remove bookmark' : 'Bookmark song', onPressed: _toggleBookmark, icon: Icon(_isBookmarked ? Icons.bookmark : Icons.bookmark_border)),
       IconButton(tooltip: 'Decrease font size', onPressed: () => _changeFontSize(-1), icon: const Icon(Icons.text_decrease)),
       IconButton(tooltip: 'Increase font size', onPressed: () => _changeFontSize(1), icon: const Icon(Icons.text_increase)),
       IconButton(tooltip: _keepAwake ? 'Allow screen to sleep' : 'Keep screen awake', onPressed: _toggleKeepAwake, icon: Icon(_keepAwake ? Icons.screen_lock_portrait : Icons.screen_lock_landscape)),
@@ -239,11 +345,93 @@ class _SongReaderPageState extends State<SongReaderPage> {
         )),
       ]),
     ),
-    bottomNavigationBar: SafeArea(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8), child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-      FilledButton.icon(onPressed: _currentIndex > 0 ? () => _moveSong(-1) : null, icon: const Icon(Icons.chevron_left), label: const Text('पिछला गीत')),
-      Text('${_currentIndex + 1} / ${widget.songs.length}'),
-      FilledButton.icon(onPressed: _currentIndex < widget.songs.length - 1 ? () => _moveSong(1) : null, icon: const Icon(Icons.chevron_right), label: const Text('अगला गीत')),
-    ]))),
+    bottomNavigationBar: SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(8, 6, 8, 10),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(bottom: 7),
+              child: Text(
+                'गीत ${_currentSong.songNumber}  •  ${_currentIndex + 1} / ${widget.songs.length}',
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            Row(
+              children: [
+                Expanded(
+                  child: FilledButton.tonalIcon(
+                    onPressed: _currentIndex > 0 ? () => _goToSong(0) : null,
+                    icon: const Icon(Icons.first_page, size: 16),
+                    label: const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text('First', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                    ),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 46),
+                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: FilledButton.tonalIcon(
+                    onPressed: _currentIndex > 0 ? () => _moveSong(-1) : null,
+                    icon: const Icon(Icons.chevron_left, size: 16),
+                    label: const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text('Previous', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                    ),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 46),
+                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: FilledButton.tonalIcon(
+                    onPressed: _currentIndex < widget.songs.length - 1
+                        ? () => _moveSong(1)
+                        : null,
+                    icon: const Icon(Icons.chevron_right, size: 16),
+                    label: const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text('Next', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                    ),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 46),
+                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: FilledButton.tonalIcon(
+                    onPressed: _currentIndex < widget.songs.length - 1
+                        ? () => _goToSong(widget.songs.length - 1)
+                        : null,
+                    icon: const Icon(Icons.last_page, size: 16),
+                    label: const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text('Last', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                    ),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 46),
+                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    ),
   );
 }
 
