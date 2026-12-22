@@ -265,10 +265,10 @@ class _SongReaderPageState extends State<SongReaderPage> {
                 Expanded(
                   child: FilledButton.tonalIcon(
                     onPressed: _currentIndex > 0 ? () => _goToSong(0) : null,
-                    icon: const Icon(Icons.first_page, size: 18),
+                    icon: const Icon(Icons.first_page, size: 16),
                     label: const FittedBox(
                       fit: BoxFit.scaleDown,
-                      child: Text('First'),
+                      child: Text('First', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
                     ),
                     style: FilledButton.styleFrom(
                       minimumSize: const Size(0, 46),
@@ -280,10 +280,10 @@ class _SongReaderPageState extends State<SongReaderPage> {
                 Expanded(
                   child: FilledButton.tonalIcon(
                     onPressed: _currentIndex > 0 ? () => _moveSong(-1) : null,
-                    icon: const Icon(Icons.chevron_left, size: 18),
+                    icon: const Icon(Icons.chevron_left, size: 16),
                     label: const FittedBox(
                       fit: BoxFit.scaleDown,
-                      child: Text('Previous'),
+                      child: Text('Previous', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
                     ),
                     style: FilledButton.styleFrom(
                       minimumSize: const Size(0, 46),
@@ -297,10 +297,10 @@ class _SongReaderPageState extends State<SongReaderPage> {
                     onPressed: _currentIndex < widget.songs.length - 1
                         ? () => _moveSong(1)
                         : null,
-                    icon: const Icon(Icons.chevron_right, size: 18),
+                    icon: const Icon(Icons.chevron_right, size: 16),
                     label: const FittedBox(
                       fit: BoxFit.scaleDown,
-                      child: Text('Next'),
+                      child: Text('Next', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
                     ),
                     style: FilledButton.styleFrom(
                       minimumSize: const Size(0, 46),
@@ -314,10 +314,10 @@ class _SongReaderPageState extends State<SongReaderPage> {
                     onPressed: _currentIndex < widget.songs.length - 1
                         ? () => _goToSong(widget.songs.length - 1)
                         : null,
-                    icon: const Icon(Icons.last_page, size: 18),
+                    icon: const Icon(Icons.last_page, size: 16),
                     label: const FittedBox(
                       fit: BoxFit.scaleDown,
-                      child: Text('Last'),
+                      child: Text('Last', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
                     ),
                     style: FilledButton.styleFrom(
                       minimumSize: const Size(0, 46),
