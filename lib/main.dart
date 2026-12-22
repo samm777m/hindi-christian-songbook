@@ -160,12 +160,40 @@ class _SongIndexPageState extends State<SongIndexPage> {
             ),
           ),
           const SizedBox(height: 10),
-          Wrap(alignment: WrapAlignment.start, crossAxisAlignment: WrapCrossAlignment.center, spacing: 7, runSpacing: 4, children: [
-            const Padding(padding: EdgeInsets.only(right: 2), child: Text('Find Song', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13))),
-            ChoiceChip(label: const Text('By Number', style: TextStyle(fontSize: 12)), selected: _sortBy == 'song_number', onSelected: (_) => _changeSort('song_number')),
-            ChoiceChip(label: const Text('By Title', style: TextStyle(fontSize: 12)), selected: _sortBy == 'title', onSelected: (_) => _changeSort('title')),
-            FilterChip(avatar: const Icon(Icons.bookmarks_outlined, size: 16), label: const Text('Bookmarks', style: TextStyle(fontSize: 12)), selected: _showBookmarksOnly, onSelected: (value) => setState(() { _showBookmarksOnly = value; _applyFilter(); })),
-          ]),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                const Padding(
+                  padding: EdgeInsets.only(right: 7),
+                  child: Text('Find Song', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                ),
+                ChoiceChip(
+                  visualDensity: VisualDensity.compact,
+                  label: const Text('By Number', style: TextStyle(fontSize: 12)),
+                  selected: _sortBy == 'song_number',
+                  onSelected: (_) => _changeSort('song_number'),
+                ),
+                const SizedBox(width: 6),
+                ChoiceChip(
+                  visualDensity: VisualDensity.compact,
+                  label: const Text('By Title', style: TextStyle(fontSize: 12)),
+                  selected: _sortBy == 'title',
+                  onSelected: (_) => _changeSort('title'),
+                ),
+                const SizedBox(width: 6),
+                FilterChip(
+                  visualDensity: VisualDensity.compact,
+                  avatar: const Icon(Icons.bookmarks_outlined, size: 16),
+                  label: const Text('Bookmarks', style: TextStyle(fontSize: 12)),
+                  selected: _showBookmarksOnly,
+                  onSelected: (value) => setState(() { _showBookmarksOnly = value; _applyFilter(); }),
+                ),
+              ],
+            ),
+          ),
           const SizedBox(height: 6),
           Expanded(child: _isLoadingSongs
               ? const Center(child: CircularProgressIndicator())
@@ -183,20 +211,12 @@ class _SongIndexPageState extends State<SongIndexPage> {
                               clipBehavior: Clip.antiAlias,
                               child: ListTile(
                                 contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                                minLeadingWidth: 25,
-                                leading: SizedBox(
-                                  width: 25,
-                                  child: Text(
-                                    '${index + 1}.',
-                                    textAlign: TextAlign.left,
-                                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w400, color: colors.onSurfaceVariant),
-                                  ),
-                                ),
+                                minLeadingWidth: 0,
                                 title: Row(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     SizedBox(
-                                      width: 38,
+                                      width: 48,
                                       child: Text('${song.songNumber}.', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: colors.onSurfaceVariant)),
                                     ),
                                     Expanded(
