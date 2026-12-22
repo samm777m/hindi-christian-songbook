@@ -208,7 +208,12 @@ class _SongReaderPageState extends State<SongReaderPage> {
     setState(() => _fontSize = (_fontSize + delta).clamp(12.0, 32.0));
     _saveFontSize();
   }
-  void _moveSong(int delta) { final next = _currentIndex + delta; if (next < 0 || next >= widget.songs.length) return; setState(() => _currentIndex = next); }
+  void _goToSong(int index) {
+    if (index < 0 || index >= widget.songs.length || index == _currentIndex) return;
+    setState(() => _currentIndex = index);
+  }
+
+  void _moveSong(int delta) => _goToSong(_currentIndex + delta);
   Song get _currentSong => widget.songs[_currentIndex];
   void _scaleStart(ScaleStartDetails details) { _scaleStartFontSize = _fontSize; }
   void _scaleUpdate(ScaleUpdateDetails details) {
@@ -239,11 +244,93 @@ class _SongReaderPageState extends State<SongReaderPage> {
         )),
       ]),
     ),
-    bottomNavigationBar: SafeArea(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8), child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-      FilledButton.icon(onPressed: _currentIndex > 0 ? () => _moveSong(-1) : null, icon: const Icon(Icons.chevron_left), label: const Text('पिछला गीत')),
-      Text('${_currentIndex + 1} / ${widget.songs.length}'),
-      FilledButton.icon(onPressed: _currentIndex < widget.songs.length - 1 ? () => _moveSong(1) : null, icon: const Icon(Icons.chevron_right), label: const Text('अगला गीत')),
-    ]))),
+    bottomNavigationBar: SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(8, 6, 8, 10),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(bottom: 7),
+              child: Text(
+                'गीत ${_currentSong.songNumber}  •  ${_currentIndex + 1} / ${widget.songs.length}',
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            Row(
+              children: [
+                Expanded(
+                  child: FilledButton.tonalIcon(
+                    onPressed: _currentIndex > 0 ? () => _goToSong(0) : null,
+                    icon: const Icon(Icons.first_page, size: 16),
+                    label: const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text('First', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                    ),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 46),
+                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: FilledButton.tonalIcon(
+                    onPressed: _currentIndex > 0 ? () => _moveSong(-1) : null,
+                    icon: const Icon(Icons.chevron_left, size: 16),
+                    label: const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text('Previous', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                    ),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 46),
+                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: FilledButton.tonalIcon(
+                    onPressed: _currentIndex < widget.songs.length - 1
+                        ? () => _moveSong(1)
+                        : null,
+                    icon: const Icon(Icons.chevron_right, size: 16),
+                    label: const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text('Next', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                    ),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 46),
+                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: FilledButton.tonalIcon(
+                    onPressed: _currentIndex < widget.songs.length - 1
+                        ? () => _goToSong(widget.songs.length - 1)
+                        : null,
+                    icon: const Icon(Icons.last_page, size: 16),
+                    label: const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text('Last', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                    ),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 46),
+                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    ),
   );
 }
 
