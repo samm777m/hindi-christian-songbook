@@ -261,7 +261,7 @@ String? _youtubeVideoId(String? rawUrl) {
   if (rawUrl == null || rawUrl.trim().isEmpty) return null;
   final uri = Uri.tryParse(rawUrl.trim());
   if (uri == null) return null;
-  final host = uri.host.toLowerCase().replaceFirst(RegExp(r'^www\\.'), '');
+  final host = uri.host.toLowerCase().replaceFirst(RegExp(r'^www\.'), '');
   if (host == 'youtu.be') {
     return uri.pathSegments.isEmpty ? null : uri.pathSegments.first;
   }
@@ -355,7 +355,7 @@ class _SongReaderPageState extends State<SongReaderPage> {
   Future<void> _exportCurrentSongPdf() async {
     final song = _currentSong;
     try {
-      final markdown = '# ${song.songNumber}. ${song.title}\\n\\n${song.lyrics.trim()}';
+      final markdown = '# ${song.songNumber}. ${song.title}\n\n${song.lyrics.trim()}';
       final file = await markdown.toPdfFile(
         title: 'Song ${song.songNumber} - ${song.title}',
         style: PdfStyle.minimal.copyWith(
