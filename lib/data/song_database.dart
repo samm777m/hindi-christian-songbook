@@ -11,7 +11,7 @@ class SongDatabase {
 
   static final SongDatabase instance = SongDatabase._();
   static const _databaseName = 'hindi_christian_songbook.db';
-  static const _databaseVersion = 5;
+  static const _databaseVersion = 6;
 
   Database? _database;
 
@@ -23,6 +23,7 @@ class SongDatabase {
       version: _databaseVersion,
       onCreate: (db, version) async {
         await _createSchema(db);
+        await _createVideoSchema(db);
         await _importBundledSongs(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
@@ -46,6 +47,9 @@ class SongDatabase {
           final columns = await db.rawQuery('PRAGMA table_info(songs)');
           final hasSearchTerms = columns.any((column) => column['name'] == 'search_terms');
           if (!hasSearchTerms) await db.execute('ALTER TABLE songs ADD COLUMN search_terms TEXT NOT NULL DEFAULT \'\'');
+        }
+        if (oldVersion < 6) {
+          await _createVideoSchema(db);
         }
       },
     );
@@ -86,6 +90,34 @@ class SongDatabase {
     await db.execute(
       'CREATE INDEX IF NOT EXISTS idx_songs_title ON songs(title COLLATE NOCASE)',
     );
+  }
+
+  Future<void> _createVideoSchema(Database db) async {
+    await db.execute("""
+      CREATE TABLE IF NOT EXISTS song_videos (
+        song_number INTEGER PRIMARY KEY,
+        youtube_video_id TEXT NOT NULL
+      )
+    """);
+    // Song 258's video URL was supplied for Song of Zion.
+    await db.insert(
+      'song_videos',
+      {'song_number': 258, 'youtube_video_id': 'R9nYbFJaxI8'},
+      conflictAlgorithm: ConflictAlgorithm.ignore,
+    );
+  }
+
+  Future<String?> videoIdForSongNumber(int songNumber) async {
+    final db = await database;
+    final rows = await db.query(
+      'song_videos',
+      columns: ['youtube_video_id'],
+      where: 'song_number = ?',
+      whereArgs: [songNumber],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    return rows.first['youtube_video_id'] as String;
   }
 
   Future<void> _importBundledSongs(Database db) async {
