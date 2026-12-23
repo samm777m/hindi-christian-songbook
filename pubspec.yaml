@@ -15,6 +15,10 @@ dependencies:
   speech_to_text: ^7.0.0
   wakelock_plus: ^1.2.8
   shared_preferences: ^2.3.2
+  flutter_pdf_export: ^1.0.4
+  printing: ^5.14.2
+  youtube_player_iframe: ^5.2.1
+  url_launcher: ^6.3.2
 
 dev_dependencies:
   flutter_test:
