@@ -18,7 +18,6 @@ dependencies:
   flutter_pdf_export: ^1.0.4
   printing: ^5.14.2
   youtube_player: ^4.0.3
-  url_launcher: ^6.3.2
 
 dev_dependencies:
   flutter_test:
