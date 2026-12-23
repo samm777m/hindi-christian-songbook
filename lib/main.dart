@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_pdf_export/flutter_pdf_export.dart';
+import 'package:printing/printing.dart';
+import 'package:youtube_player/youtube_player.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
@@ -252,6 +255,24 @@ class _SongIndexPageState extends State<SongIndexPage> {
   }
 }
 
+String? _youtubeVideoId(String? rawUrl) {
+  if (rawUrl == null || rawUrl.trim().isEmpty) return null;
+  final uri = Uri.tryParse(rawUrl.trim());
+  if (uri == null) return null;
+  final host = uri.host.toLowerCase().replaceFirst(RegExp(r'^www\.'), '');
+  if (host == 'youtu.be') {
+    return uri.pathSegments.isEmpty ? null : uri.pathSegments.first;
+  }
+  if (host != 'youtube.com' && host != 'm.youtube.com' && host != 'music.youtube.com') return null;
+  final queryId = uri.queryParameters['v'];
+  if (queryId != null && queryId.isNotEmpty) return queryId;
+  final segments = uri.pathSegments;
+  for (var i = 0; i < segments.length - 1; i++) {
+    if (segments[i] == 'embed' || segments[i] == 'shorts' || segments[i] == 'live') return segments[i + 1];
+  }
+  return null;
+}
+
 class _EmptyLibrary extends StatelessWidget {
   const _EmptyLibrary();
   @override Widget build(BuildContext context) => const Center(child: Padding(
@@ -277,6 +298,9 @@ class _SongReaderPageState extends State<SongReaderPage> {
   double _fontSize = 14;
   double _scaleStartFontSize = 14;
   bool _keepAwake = false;
+  YoutubePlayerController? _youtubeController;
+  bool _showVideo = false;
+  bool _youtubeLoadFailed = false;
   @override void initState() { super.initState(); _currentIndex = widget.currentIndex; _loadFontSize(); _loadBookmark(); }
   Future<void> _loadBookmark() async {
     final prefs = await SharedPreferences.getInstance();
@@ -309,7 +333,10 @@ class _SongReaderPageState extends State<SongReaderPage> {
   }
   void _goToSong(int index) {
     if (index < 0 || index >= widget.songs.length || index == _currentIndex) return;
-    setState(() { _currentIndex = index; _isBookmarked = false; });
+    final oldController = _youtubeController;
+    _youtubeController = null;
+    if (oldController != null) oldController.close();
+    setState(() { _currentIndex = index; _isBookmarked = false; _showVideo = false; _youtubeLoadFailed = false; });
     _loadBookmark();
   }
 
@@ -324,9 +351,91 @@ class _SongReaderPageState extends State<SongReaderPage> {
     setState(() => _keepAwake = !_keepAwake);
     if (_keepAwake) { await WakelockPlus.enable(); } else { await WakelockPlus.disable(); }
   }
-  @override void dispose() { if (_keepAwake) WakelockPlus.disable(); super.dispose(); }
+  Future<void> _exportCurrentSongPdf() async {
+    final song = _currentSong;
+    try {
+      final markdown = '# ${song.songNumber}. ${song.title}\n\n${song.lyrics.trim()}';
+      final file = await markdown.toPdfFile(
+        title: 'Song ${song.songNumber} - ${song.title}',
+        style: PdfStyle.minimal.copyWith(
+          bodyFontSize: 13,
+          bodyLineHeight: 1.45,
+          horizontalMargin: 42,
+          verticalMargin: 42,
+          showPageNumbers: false,
+          showHeaderBar: false,
+          showHeaderTitle: false,
+        ),
+      );
+      await Printing.sharePdf(
+        bytes: await file.readAsBytes(),
+        filename: 'song-${song.songNumber}.pdf',
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('PDF export failed: $error')),
+      );
+    }
+  }
+  void _toggleSongVideo() {
+    final videoId = _youtubeVideoId(_currentSong.youtubeUrl);
+    if (videoId == null) return;
+    if (_showVideo) {
+      _youtubeController?.close();
+      setState(() {
+        _youtubeController = null;
+        _showVideo = false;
+        _youtubeLoadFailed = false;
+      });
+      return;
+    }
+    final controller = YoutubePlayerController.fromVideoId(
+      videoId: videoId,
+      autoPlay: false,
+      params: const YoutubePlayerParams(
+        showControls: true,
+        showFullscreenButton: true,
+        mute: false,
+      ),
+      onLoadError: (error) {
+        if (mounted) setState(() => _youtubeLoadFailed = true);
+      },
+    );
+    setState(() {
+      _youtubeController = controller;
+      _showVideo = true;
+      _youtubeLoadFailed = false;
+    });
+  }
+
+  Widget _youtubeUnavailableCard() {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.ondemand_video_outlined, size: 34),
+            const SizedBox(height: 8),
+            const Text(
+              'This video is not available for playback inside the app.',
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+  @override void dispose() {
+    if (_keepAwake) WakelockPlus.disable();
+    final controller = _youtubeController;
+    if (controller != null) controller.close();
+    super.dispose();
+  }
   @override Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text('गीत नंबर ${_currentSong.songNumber}'), actions: [
+      IconButton(tooltip: 'Export song as PDF', onPressed: _exportCurrentSongPdf, icon: const Icon(Icons.picture_as_pdf_outlined)),
       IconButton(tooltip: _isBookmarked ? 'Remove bookmark' : 'Bookmark song', onPressed: _toggleBookmark, icon: Icon(_isBookmarked ? Icons.bookmark : Icons.bookmark_border)),
       IconButton(tooltip: 'Decrease font size', onPressed: () => _changeFontSize(-1), icon: const Icon(Icons.text_decrease)),
       IconButton(tooltip: 'Increase font size', onPressed: () => _changeFontSize(1), icon: const Icon(Icons.text_increase)),
@@ -336,7 +445,40 @@ class _SongReaderPageState extends State<SongReaderPage> {
       padding: const EdgeInsets.fromLTRB(6, 10, 6, 12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(_currentSong.title, textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontSize: _fontSize + 5, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 18),
+        const SizedBox(height: 10),
+        if (_youtubeVideoId(_currentSong.youtubeUrl) != null) ...[
+          Align(
+            alignment: Alignment.center,
+            child: TextButton.icon(
+              onPressed: _toggleSongVideo,
+              icon: Icon(_showVideo ? Icons.stop_circle_outlined : Icons.play_circle_outline),
+              label: Text(_showVideo ? 'Hide song video' : 'Play song video'),
+            ),
+          ),
+          if (_showVideo && _youtubeController != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: _youtubeLoadFailed
+                  ? _youtubeUnavailableCard()
+                  : StreamBuilder<YoutubePlayerValue>(
+                      stream: _youtubeController!.stream,
+                      initialData: _youtubeController!.value,
+                      builder: (context, snapshot) {
+                        final value = snapshot.data ?? _youtubeController!.value;
+                        if (value.error != YoutubeError.none) {
+                          return _youtubeUnavailableCard();
+                        }
+                        return ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: YoutubePlayer(
+                            controller: _youtubeController!,
+                            aspectRatio: 16 / 9,
+                          ),
+                        );
+                      },
+                    ),
+            ),
+        ],
         Expanded(child: GestureDetector(
           onScaleStart: _scaleStart,
           onScaleUpdate: _scaleUpdate,
