@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 import 'data/song_database.dart';
 import 'models/song.dart';
+import 'widgets/song_video_section.dart';
 
 void main() { WidgetsFlutterBinding.ensureInitialized(); runApp(const SongbookApp()); }
 
@@ -230,7 +231,11 @@ class _SongReaderPageState extends State<SongReaderPage> {
       padding: const EdgeInsets.fromLTRB(6, 10, 6, 12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(_currentSong.title, textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontSize: _fontSize + 5, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 18),
+        SongVideoSection(
+          key: ValueKey(_currentSong.songNumber),
+          songNumber: _currentSong.songNumber,
+        ),
+        const SizedBox(height: 8),
         Expanded(child: GestureDetector(
           onScaleStart: _scaleStart,
           onScaleUpdate: _scaleUpdate,
