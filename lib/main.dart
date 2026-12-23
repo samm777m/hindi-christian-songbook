@@ -336,7 +336,7 @@ class _SongReaderPageState extends State<SongReaderPage> {
     if (index < 0 || index >= widget.songs.length || index == _currentIndex) return;
     final oldController = _youtubeController;
     _youtubeController = null;
-    if (oldController != null) unawaited(oldController.close());
+    if (oldController != null) oldController.close();
     setState(() { _currentIndex = index; _isBookmarked = false; _showVideo = false; _youtubeLoadFailed = false; });
     _loadBookmark();
   }
@@ -456,7 +456,7 @@ class _SongReaderPageState extends State<SongReaderPage> {
   @override void dispose() {
     if (_keepAwake) WakelockPlus.disable();
     final controller = _youtubeController;
-    if (controller != null) unawaited(controller.close());
+    if (controller != null) controller.close();
     super.dispose();
   }
   @override Widget build(BuildContext context) => Scaffold(
