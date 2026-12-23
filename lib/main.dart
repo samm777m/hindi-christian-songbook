@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_pdf_export/flutter_pdf_export.dart';
 import 'package:printing/printing.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
@@ -379,6 +380,25 @@ class _SongReaderPageState extends State<SongReaderPage> {
       );
     }
   }
+  Future<void> _openSongOnYouTube() async {
+    final rawUrl = _currentSong.youtubeUrl;
+    if (rawUrl == null || rawUrl.trim().isEmpty) return;
+    final uri = Uri.tryParse(rawUrl.trim());
+    if (uri == null || !uri.hasScheme || !uri.host.contains('youtube')) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Invalid YouTube link for this song.')),
+        );
+      }
+      return;
+    }
+    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not open YouTube. Please check the link.')),
+      );
+    }
+  }
   void _toggleSongVideo() {
     final videoId = _youtubeVideoId(_currentSong.youtubeUrl);
     if (videoId == null) return;
@@ -426,6 +446,14 @@ class _SongReaderPageState extends State<SongReaderPage> {
               onPressed: _toggleSongVideo,
               icon: Icon(_showVideo ? Icons.stop_circle_outlined : Icons.play_circle_outline),
               label: Text(_showVideo ? 'Hide song video' : 'Play song video'),
+            ),
+          ),
+          Align(
+            alignment: Alignment.center,
+            child: TextButton.icon(
+              onPressed: _openSongOnYouTube,
+              icon: const Icon(Icons.open_in_new),
+              label: const Text('Open in YouTube'),
             ),
           ),
           if (_showVideo && _youtubeController != null)
