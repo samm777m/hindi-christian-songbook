@@ -1,9 +1,7 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_pdf_export/flutter_pdf_export.dart';
 import 'package:printing/printing.dart';
-import 'package:youtube_player_iframe/youtube_player_iframe.dart';
+import 'package:youtube_player/youtube_player.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -303,6 +301,7 @@ class _SongReaderPageState extends State<SongReaderPage> {
   bool _keepAwake = false;
   YoutubePlayerController? _youtubeController;
   bool _showVideo = false;
+  bool _youtubeLoadFailed = false;
   @override void initState() { super.initState(); _currentIndex = widget.currentIndex; _loadFontSize(); _loadBookmark(); }
   Future<void> _loadBookmark() async {
     final prefs = await SharedPreferences.getInstance();
@@ -338,7 +337,7 @@ class _SongReaderPageState extends State<SongReaderPage> {
     final oldController = _youtubeController;
     _youtubeController = null;
     if (oldController != null) unawaited(oldController.close());
-    setState(() { _currentIndex = index; _isBookmarked = false; _showVideo = false; });
+    setState(() { _currentIndex = index; _isBookmarked = false; _showVideo = false; _youtubeLoadFailed = false; });
     _loadBookmark();
   }
 
@@ -404,21 +403,55 @@ class _SongReaderPageState extends State<SongReaderPage> {
     if (videoId == null) return;
     if (_showVideo) {
       _youtubeController?.close();
-      setState(() { _youtubeController = null; _showVideo = false; });
+      setState(() {
+        _youtubeController = null;
+        _showVideo = false;
+        _youtubeLoadFailed = false;
+      });
       return;
     }
+    final controller = YoutubePlayerController.fromVideoId(
+      videoId: videoId,
+      autoPlay: false,
+      params: const YoutubePlayerParams(
+        showControls: true,
+        showFullscreenButton: true,
+        mute: false,
+      ),
+      onLoadError: (error) {
+        if (mounted) setState(() => _youtubeLoadFailed = true);
+      },
+    );
     setState(() {
-      _youtubeController = YoutubePlayerController.fromVideoId(
-        videoId: videoId,
-        autoPlay: false,
-        params: const YoutubePlayerParams(
-          showControls: true,
-          showFullscreenButton: true,
-          mute: false,
-        ),
-      );
+      _youtubeController = controller;
       _showVideo = true;
+      _youtubeLoadFailed = false;
     });
+  }
+
+  Widget _youtubeUnavailableCard() {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.ondemand_video_outlined, size: 34),
+            const SizedBox(height: 8),
+            const Text(
+              'This video is not available for playback inside the app.',
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 10),
+            FilledButton.icon(
+              onPressed: _openSongOnYouTube,
+              icon: const Icon(Icons.open_in_new),
+              label: const Text('Watch on YouTube'),
+            ),
+          ],
+        ),
+      ),
+    );
   }
   @override void dispose() {
     if (_keepAwake) WakelockPlus.disable();
@@ -459,13 +492,25 @@ class _SongReaderPageState extends State<SongReaderPage> {
           if (_showVideo && _youtubeController != null)
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: YoutubePlayer(
-                  controller: _youtubeController!,
-                  aspectRatio: 16 / 9,
-                ),
-              ),
+              child: _youtubeLoadFailed
+                  ? _youtubeUnavailableCard()
+                  : StreamBuilder<YoutubePlayerValue>(
+                      stream: _youtubeController!.stream,
+                      initialData: _youtubeController!.value,
+                      builder: (context, snapshot) {
+                        final value = snapshot.data ?? _youtubeController!.value;
+                        if (value.error != YoutubeError.none) {
+                          return _youtubeUnavailableCard();
+                        }
+                        return ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: YoutubePlayer(
+                            controller: _youtubeController!,
+                            aspectRatio: 16 / 9,
+                          ),
+                        );
+                      },
+                    ),
             ),
         ],
         Expanded(child: GestureDetector(
